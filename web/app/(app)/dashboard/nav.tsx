@@ -7,6 +7,7 @@ import { Logo } from "@/components/app/logo";
 import { api, clerkEnabled, usingMock } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
+import { APP_HOME } from "@/lib/app-url";
 
 const LINKS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -24,9 +25,9 @@ export function DashboardNav() {
   return (
     <aside className="flex shrink-0 flex-col border-b bg-sidebar md:w-60 md:border-r md:border-b-0">
       <div className="flex h-14 items-center gap-2 px-4">
-        <Link href="/" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <Link href={APP_HOME} className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Logo className="size-6 text-foreground" />
-          <span className="text-lg font-semibold tracking-tight">ac0rn</span>
+          <span className="text-lg font-semibold tracking-tight">Ac0rn</span>
         </Link>
         {usingMock && <span className="ml-auto rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground">Demo data</span>}
         {clerkEnabled && <div className="ml-auto md:hidden"><UserButton /></div>}

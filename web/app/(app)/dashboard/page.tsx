@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { CategoryBars, ScopeSplit } from "@/components/app/charts";
 import { ErrorState } from "@/components/app/error-state";
 import { PageTitle, SectionLabel, StatCell, StatRow } from "@/components/app/marks";
@@ -156,8 +156,8 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
           />
         ))}
       </StatRow>
-      {open === "savings" && saving.length > 0 && <SavingsBreakdown actions={saving} total={savings} year={year} />}
-      {open === "cuts" && actions.length > 0 && <CutsBreakdown actions={actions} footprint={all.total_t} year={year} />}
+      {open === "savings" && saving.length > 0 && <SavingsBreakdown actions={saving} total={savings} />}
+      {open === "cuts" && actions.length > 0 && <CutsBreakdown actions={actions} />}
       {(estimated || otherYears.length > 0) && (
         <p className="-mt-4 text-sm text-white/45">
           {estimated && "Where a building has only part of a year of hydro or gas bills, its total is scaled to twelve months; each building's page shows how. "}
@@ -276,97 +276,128 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
 
 type Ranked = Entry["actions"][number] & { building: Entry["b"] };
 
-const FIGURE = "text-2xl leading-none font-light tracking-[-0.03em] tabular-nums";
 const SMALL = "ml-1.5 text-xs tracking-normal text-white/40";
 const PANEL = "-mt-4 rounded-2xl bg-card p-5 ring-1 ring-white/10 sm:p-6";
 
-/** One action in a breakdown panel: what it is, where, what it costs and its first step, with one figure on the right. */
-function ActionRows({ actions, figure }: { actions: Ranked[]; figure: (a: Ranked) => React.ReactNode }) {
+const SHOWN = 5;
+const LINK = "text-white underline decoration-white/30 underline-offset-4 hover:decoration-white";
+
+/** "pays back in 2.8 years", "no upfront cost" or "never pays back": the one fact that decides whether to do it. */
+function payback(a: Ranked) {
+  if (a.upfront_cost_cad <= 0) return "no upfront cost";
+  return a.payback_years != null ? `pays back in ${fmt(a.payback_years, 1)} years` : "never pays back";
+}
+
+/**
+ * A short, scannable list: one line per action with a bar for its share, the biggest five first and the rest behind
+ * "Show all". Clicking a row opens its details (cost, effect on bills and emissions, first step).
+ */
+function ActionRows({ actions, value, figure }: { actions: Ranked[]; value: (a: Ranked) => number; figure: (a: Ranked) => React.ReactNode }) {
+  const [all, setAll] = useState(false);
+  const max = Math.max(1e-9, ...actions.map(value));
+  const shown = all ? actions : actions.slice(0, SHOWN);
   return (
-    <ol className="mt-5 divide-y divide-white/10 border-y border-white/10">
-      {actions.map((a, i) => (
-        <li key={`${a.building.id}/${a.id}`} className="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[1fr_auto]">
-          <div className="min-w-0">
-            <p className="font-medium">
-              <span className="mr-2 font-mono text-[11px] font-normal text-white/35">[{String(i + 1).padStart(2, "0")}]</span>
-              {a.title}
-            </p>
-            <p className="mt-1 text-sm text-white/60">
-              At{" "}
-              <Link href={`/b/${a.building.id}`} className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">{a.building.name}</Link>
-              . {a.upfront_cost_cad > 0 ? `About ${fmtCad(a.upfront_cost_cad)} up front` : "No upfront cost"}
-              {a.payback_years != null && a.upfront_cost_cad > 0 ? `, pays back in ${fmt(a.payback_years, 1)} years` : ""}.{" "}
-              {a.annual_savings_cad > 0 ? `Saves ${fmtCad(a.annual_savings_cad)}` : a.annual_savings_cad < 0 ? `Adds ${fmtCad(-a.annual_savings_cad)} to your bills` : "No change to your bills"} and cuts {fmtT(a.reduction_t_per_year)} t CO₂e a year.
-            </p>
-            {a.first_step && <p className="mt-1 text-sm text-white/60"><span className="font-mono text-[11px] text-white/40">First step</span> {a.first_step}</p>}
-          </div>
-          <p className={`${FIGURE} sm:text-right`}>{figure(a)}</p>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="mt-5 divide-y divide-white/10 border-y border-white/10">
+        {shown.map((a, i) => (
+          <li key={`${a.building.id}/${a.id}`}>
+            <details className="group">
+              <summary className="grid cursor-pointer list-none grid-cols-[auto_1fr_auto] items-center gap-x-4 rounded-lg py-3 outline-none hover:bg-white/[0.03] focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                <span aria-hidden className="font-mono text-[11px] text-white/35">[{String(i + 1).padStart(2, "0")}]</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{a.title}</span>
+                  <span className="block truncate text-sm text-white/50">{a.building.name}, {payback(a)}</span>
+                  <span aria-hidden className="mt-2 block h-1 rounded-full bg-white/10">
+                    <span className="block h-full rounded-full bg-white/70" style={{ width: `${Math.max(1, (value(a) / max) * 100)}%` }} />
+                  </span>
+                </span>
+                <span className="flex items-center gap-3">
+                  <span className="text-xl leading-none font-light tracking-[-0.03em] tabular-nums">{figure(a)}</span>
+                  <ChevronDown className="size-4 text-white/40 transition-transform group-open:rotate-180" aria-hidden />
+                </span>
+              </summary>
+              <div className="pb-4 pl-[2.6rem]">
+                <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+                  <dt className="text-white/45">Costs</dt>
+                  <dd>{a.upfront_cost_cad > 0 ? `about ${fmtCad(a.upfront_cost_cad)} up front, before rebates` : "nothing up front"}</dd>
+                  <dt className="text-white/45">Bills</dt>
+                  <dd>{a.annual_savings_cad > 0 ? `${fmtCad(a.annual_savings_cad)} lower a year` : a.annual_savings_cad < 0 ? `${fmtCad(-a.annual_savings_cad)} higher a year` : "no change"}</dd>
+                  <dt className="text-white/45">Emissions</dt>
+                  <dd>{fmtT(a.reduction_t_per_year)} t CO₂e lower a year</dd>
+                  {a.first_step && (
+                    <>
+                      <dt className="text-white/45">First step</dt>
+                      <dd>{a.first_step}</dd>
+                    </>
+                  )}
+                </dl>
+                <Link href={`/b/${a.building.id}`} className={`mt-3 inline-block text-sm ${LINK}`}>Open {a.building.name}&apos;s full plan</Link>
+              </div>
+            </details>
+          </li>
+        ))}
+      </ol>
+      {actions.length > SHOWN && (
+        <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className={`mt-3 rounded text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${LINK}`}>
+          {all ? "Show fewer" : `Show all ${actions.length}`}
+        </button>
+      )}
+    </>
   );
 }
 
-function Total({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-4 flex items-baseline justify-between gap-4 text-sm">
-      <span className="text-white/60">Total</span>
-      <span className={FIGURE}>{children}</span>
-    </p>
-  );
+/** "The top 3 make up 93% of it." Tells the reader they can stop after the first few rows. */
+function topShare(sorted: Ranked[], value: (a: Ranked) => number, total: number) {
+  if (sorted.length <= 3 || !(total > 0)) return "";
+  return ` The top three make up ${fmt((sorted.slice(0, 3).reduce((s, a) => s + value(a), 0) / total) * 100)}% of it.`;
 }
 
 /** Every action behind the "could save a year" figure, biggest saving first, so the rows add up to the headline. */
-function SavingsBreakdown({ actions, total, year }: { actions: Ranked[]; total: number; year: number }) {
-  const sorted = [...actions].sort((x, y) => y.annual_savings_cad - x.annual_savings_cad);
-  const upfront = sorted.reduce((s, a) => s + a.upfront_cost_cad, 0);
+function SavingsBreakdown({ actions, total }: { actions: Ranked[]; total: number }) {
+  const value = (a: Ranked) => a.annual_savings_cad;
+  const sorted = [...actions].sort((x, y) => value(y) - value(x));
   return (
     <section id="savings-breakdown" aria-labelledby="savings-title" className={PANEL}>
       <h2 id="savings-title" className="text-xl font-medium tracking-[-0.02em]">
-        How you could save {fmtCad(total)} a year. <span className="text-white/40">{plural(sorted.length, "action")}, biggest first.</span>
+        {fmtCad(total)} a year, from {plural(sorted.length, "action")}. <span className="text-white/40">Biggest first.</span>
       </h2>
       <p className="mt-2 max-w-3xl text-sm text-white/60">
-        Each is an estimate from your {year} bills, and together they would cost about {fmtCad(upfront)} up front, before rebates. Open a building for its full plan and sources.
+        Dollars off your bills each year.{topShare(sorted, value, total)} Click an action for its cost and first step.
       </p>
-      <ActionRows actions={sorted} figure={(a) => <>{fmtCad(a.annual_savings_cad)}<span className={SMALL}>a year</span></>} />
-      <Total>{fmtCad(total)}<span className={SMALL}>a year</span></Total>
+      <ActionRows actions={sorted} value={value} figure={(a) => <>{fmtCad(value(a))}<span className={SMALL}>a year</span></>} />
     </section>
   );
 }
 
 /**
  * Every action behind the "could cut a year" figure, biggest cut first, so the rows add up to the headline.
- * Actions that take longer than ten years to pay back (or never do) are listed after, outside the total.
+ * Actions that take longer than ten years to pay back (or never do) sit behind a closed section, outside the total.
  */
-function CutsBreakdown({ actions, footprint, year }: { actions: Ranked[]; footprint: number; year: number }) {
-  const byCut = (x: Ranked, y: Ranked) => y.reduction_t_per_year - x.reduction_t_per_year;
+function CutsBreakdown({ actions }: { actions: Ranked[] }) {
+  const value = (a: Ranked) => a.reduction_t_per_year;
+  const byCut = (x: Ranked, y: Ranked) => value(y) - value(x);
   const counted = actions.filter(paysBack).sort(byCut);
   const rest = actions.filter((a) => !paysBack(a)).sort(byCut);
-  const total = counted.reduce((s, a) => s + a.reduction_t_per_year, 0);
-  const restTotal = rest.reduce((s, a) => s + a.reduction_t_per_year, 0);
-  const figure = (a: Ranked) => <>{fmtT(a.reduction_t_per_year)}<span className={SMALL}>t CO₂e a year</span></>;
+  const total = counted.reduce((s, a) => s + value(a), 0);
+  const restTotal = rest.reduce((s, a) => s + value(a), 0);
+  const figure = (a: Ranked) => <>{fmtT(value(a))}<span className={SMALL}>t a year</span></>;
   return (
     <section id="cuts-breakdown" aria-labelledby="cuts-title" className={PANEL}>
       <h2 id="cuts-title" className="text-xl font-medium tracking-[-0.02em]">
-        How you could cut {fmtT(total)} tonnes of CO₂e a year. <span className="text-white/40">{plural(counted.length, "action")}, biggest first.</span>
+        {fmtT(total)} tonnes of CO₂e a year, from {plural(counted.length, "action")}. <span className="text-white/40">Biggest first.</span>
       </h2>
       <p className="mt-2 max-w-3xl text-sm text-white/60">
-        Your buildings put out {fmtT(footprint)} tonnes of CO₂e in {year}. These actions would take {fmtT(total)} tonnes off that every year
-        {footprint > 0 ? `, which is ${fmt((total / footprint) * 100)}%` : ""}. We only count actions whose bill savings repay their upfront cost within {PAYBACK_LIMIT_YEARS} years.
-        Each action is added up on its own, so two that work on the same fuel will cut a little less together.
+        Only actions that pay back within {PAYBACK_LIMIT_YEARS} years are counted.{topShare(counted, value, total)} Click an action for its cost and first step.
       </p>
-      {counted.length ? <ActionRows actions={counted} figure={figure} /> : <p className="mt-4 text-sm text-white/60">No action pays back within {PAYBACK_LIMIT_YEARS} years yet.</p>}
-      <Total>{fmtT(total)}<span className={SMALL}>t CO₂e a year</span></Total>
+      {counted.length ? <ActionRows actions={counted} value={value} figure={figure} /> : <p className="mt-4 text-sm text-white/60">No action pays back within {PAYBACK_LIMIT_YEARS} years yet.</p>}
       {rest.length > 0 && (
-        <>
-          <h3 className="mt-8 font-sans text-base font-medium tracking-normal">
-            Not counted: {plural(rest.length, "action")} that would cut {fmtT(restTotal)} more tonnes
-          </h3>
-          <p className="mt-1 max-w-3xl text-sm text-white/60">
-            These lower emissions too, but take longer than {PAYBACK_LIMIT_YEARS} years to pay back, or never do, so they are left out of the headline.
-          </p>
-          <ActionRows actions={rest} figure={figure} />
-        </>
+        <details className="group mt-6">
+          <summary className={`cursor-pointer list-none rounded text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden ${LINK}`}>
+            {plural(rest.length, "slower action")} could cut {fmtT(restTotal)} t more <ChevronDown className="inline size-4 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <p className="mt-2 max-w-3xl text-sm text-white/60">These take longer than {PAYBACK_LIMIT_YEARS} years to pay back, or never do, so they are not in the number above.</p>
+          <ActionRows actions={rest} value={value} figure={figure} />
+        </details>
       )}
     </section>
   );

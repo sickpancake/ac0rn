@@ -2,6 +2,7 @@ import Link from "next/link";
 import { clerkEnabled, usingMock } from "@/lib/api";
 import { AuthButtons } from "./auth-buttons";
 import { Logo } from "./logo";
+import { StartButton } from "./start-button";
 import { buttonVariants } from "@/components/ui/button";
 
 export function SiteHeader() {
@@ -19,7 +20,7 @@ export function SiteHeader() {
         )}
         <nav aria-label="Main" className="ml-auto flex items-center gap-1 text-sm">
           <Link href="/methodology" className={buttonVariants({ variant: "ghost", size: "sm" })}>Methodology</Link>
-          <Link href="/onboarding" className={buttonVariants({ size: "sm" })}>Add your building</Link>
+          <StartButton />
           {clerkEnabled ? <AuthButtons /> : <Link href="/dashboard" className={buttonVariants({ variant: "ghost", size: "sm" })}>Dashboard</Link>}
         </nav>
       </div>

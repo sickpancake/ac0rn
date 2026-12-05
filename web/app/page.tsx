@@ -3,6 +3,7 @@ import { ArrowRight, Building2, FileSpreadsheet, ListOrdered } from "lucide-reac
 import CountUp from "@/components/CountUp";
 import { Map } from "@/components/app/map";
 import { MyBusinesses } from "@/components/app/my-businesses";
+import { StartButton } from "@/components/app/start-button";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -32,9 +33,9 @@ export default function Home() {
             building on a map of the whole town, and ranks the cuts that pay for themselves first.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/onboarding" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base")}>
+            <StartButton className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base")}>
               Add your building <ArrowRight aria-hidden />
-            </Link>
+            </StartButton>
             <Link href="/methodology" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5 text-base")}>
               How we calculate
             </Link>
@@ -106,9 +107,9 @@ export default function Home() {
       <section className="bg-primary text-primary-foreground">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <h2 className="max-w-xl text-3xl font-medium text-balance">Start with one bill. See your building light up.</h2>
-          <Link href="/onboarding" className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "h-11 px-5 text-base")}>
+          <StartButton className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "h-11 px-5 text-base")}>
             Add your building <ArrowRight aria-hidden />
-          </Link>
+          </StartButton>
         </div>
       </section>
     </main>

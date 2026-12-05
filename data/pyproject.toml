@@ -1,0 +1,13 @@
+[project]
+name = "ac0rn-data"
+version = "0.1.0"
+description = "Builds web/public/data/oakville.pmtiles from Town of Oakville, Overture and OSM buildings"
+requires-python = ">=3.13"
+dependencies = [
+    "overturemaps>=0.13",
+    "pyproj>=3.7",
+    "shapely>=2.1",
+]
+
+[tool.uv]
+package = false

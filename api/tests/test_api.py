@@ -168,6 +168,13 @@ def test_public_routes(client):
     assert isinstance(client.get("/api/benchmarks").json(), list)
 
 
+def test_vercel_without_clerk_refuses_private_routes(client, monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    r = client.get("/api/businesses")
+    assert r.status_code == 500 and "CLERK_JWKS_URL" in r.json()["detail"]
+    assert client.get("/api/factors").status_code == 200  # public data still works
+
+
 def test_csv_too_large(client):
     bid = client.post("/api/businesses", json=CAFE).json()["id"]
     big = b"period_start,period_end,category,quantity,unit\n" + b"x" * (2 * 1024 * 1024)

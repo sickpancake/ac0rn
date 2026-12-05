@@ -57,6 +57,12 @@ def current_user(
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> str:
     if not os.getenv("CLERK_JWKS_URL"):
+        if "VERCEL" in os.environ:  # fail closed: never share one demo account online
+            raise HTTPException(
+                500,
+                "Add CLERK_JWKS_URL and CLERK_ISSUER in Vercel → Project → Settings → "
+                "Environment Variables (values in docs/TEAM_TASKS.md, Task 2).",
+            )
         return DEMO_USER
     if creds is None:
         raise HTTPException(401, "Missing bearer token")

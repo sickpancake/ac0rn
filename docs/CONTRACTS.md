@@ -73,7 +73,7 @@ Auth: `Authorization: Bearer <Clerk session JWT>`. In **demo mode** (no `CLERK_J
 | `GET /api/detect` | `?floor_area_m2=&business_type=` | `{"mode": Mode}` |
 | `GET /api/factors` | public, no auth | rows of `factors.json` + `spend_factors.json` (fallback when Supabase is not set) |
 | `GET /api/benchmarks` | public, no auth | rows of `benchmarks.json` |
-| `GET /api/businesses` | | `Business[]` (only the caller's) |
+| `GET /api/businesses` | | `Business[]` (only the caller's). An account with no businesses first gets 3 labelled demo businesses (also on its first POST). |
 | `POST /api/businesses` | `BusinessCreate` | `Business` |
 | `GET /api/businesses/{id}` | | `Business` |
 | `POST /api/businesses/{id}/activities` | `ActivityInput[]` | `{"imported": int, "errors": []}` |

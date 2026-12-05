@@ -244,9 +244,21 @@ def test_jwt_required_and_checked(clerk):
         ).status_code
         == 401
     )
+    names = [
+        b["name"] for b in clerk.get("/api/businesses", headers=hdr(token())).json()
+    ]
+    assert len(names) == 3 and all(
+        "(demo)" in n for n in names
+    )  # new account gets the demos
+
+
+def test_new_account_onboarding_first_gets_demos_once(clerk):
+    h = hdr(token("user_new"))
+    assert clerk.post("/api/businesses", json=CAFE, headers=h).status_code == 200
+    assert len(clerk.get("/api/businesses", headers=h).json()) == 4
     assert (
-        clerk.get("/api/businesses", headers=hdr(token())).json() == []
-    )  # valid; no demo seed for real users
+        len(clerk.get("/api/businesses", headers=hdr(token("user_other"))).json()) == 3
+    )
 
 
 def test_other_users_business_is_404(clerk):
@@ -283,7 +295,7 @@ def test_other_users_business_is_404(clerk):
         ).status_code
         == 404
     )
-    assert clerk.get("/api/businesses", headers=b).json() == []
+    assert bid not in [x["id"] for x in clerk.get("/api/businesses", headers=b).json()]
 
 
 def test_seed_reference(client, tmp_path):

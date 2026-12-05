@@ -55,7 +55,7 @@ DEMO_BUSINESSES = [
             ("refrigerant", "kg", "R-410A", 6, FLAT, {8}),
             ("waste", "kg", "landfill", 5800, FLAT, None),
             ("waste", "kg", "recycling", 2400, FLAT, None),
-            ("purchased_services", "CAD", "building_maintenance", 18000, FLAT, None),
+            ("purchased_services", "CAD", "cleaning_services", 18000, FLAT, None),
             ("gasoline", "L", None, 120, FLAT, None),
         ],
     ),

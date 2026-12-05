@@ -29,7 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Factors: Environment and Climate Change Canada. Buildings: Town of Oakville Open Data. Benchmarks: Ontario EWRB (OGL–Ontario).
           </p>
           <p>
-            <Link href="/methodology" className="underline underline-offset-2">How we calculate</Link> · MIT ·{" "}
+            <Link href="/methodology" className="underline underline-offset-2">How we calculate</Link> ·{" "}
+            <Link href="/privacy" className="underline underline-offset-2">Privacy &amp; cookies</Link> ·{" "}
+            <Link href="/terms" className="underline underline-offset-2">Terms</Link> · MIT ·{" "}
             <a href="https://github.com/sickpancake/ac0rn" className="underline underline-offset-2">Source</a>
           </p>
         </div>
@@ -38,7 +40,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   );
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{clerkEnabled ? <ClerkProvider>{page}</ClerkProvider> : page}</body>
+      <body className="flex min-h-full flex-col">{clerkEnabled ? (
+          // Shows Privacy and Terms links inside Clerk's sign-in / sign-up modal.
+          <ClerkProvider appearance={{ options: { privacyPageUrl: "/privacy", termsPageUrl: "/terms" } }}>{page}</ClerkProvider>
+        ) : page}</body>
     </html>
   );
 }

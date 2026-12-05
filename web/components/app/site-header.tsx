@@ -20,7 +20,7 @@ export function SiteHeader() {
         <nav aria-label="Main" className="ml-auto flex items-center gap-1 text-sm">
           <Link href="/methodology" className={buttonVariants({ variant: "ghost", size: "sm" })}>Methodology</Link>
           <Link href="/onboarding" className={buttonVariants({ size: "sm" })}>Add your building</Link>
-          {clerkEnabled && <AuthButtons />}
+          {clerkEnabled ? <AuthButtons /> : <Link href="/dashboard" className={buttonVariants({ variant: "ghost", size: "sm" })}>Dashboard</Link>}
         </nav>
       </div>
     </header>

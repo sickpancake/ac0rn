@@ -75,7 +75,7 @@ Auth: `Authorization: Bearer <Clerk session JWT>`. In **demo mode** (no `CLERK_J
 | `GET /api/benchmarks` | public, no auth | rows of `benchmarks.json` |
 | `GET /api/businesses` | | `Business[]` (only the caller's). An account with no businesses first gets 3 labelled demo businesses (also on its first POST). |
 | `POST /api/businesses` | `BusinessCreate` | `Business` |
-| `PUT /api/businesses/import/{browser_id}` | `{ business: BusinessCreate, activities: (ActivityInput & { source: "form" \| "csv" })[] }` | `Business`. Signed-in recovery of one browser-saved building and its activity records in a single transaction. Retries for the same account and browser building ID return the saved building. |
+| `PUT /api/businesses/import/{browser_id}` | `{ business: BusinessCreate, activities: (ActivityInput & { source: "form" \| "csv" })[] }` | `Business`. Copies one building and its activities in a single transaction. Preserves legacy names over 200 characters and the browser's R-410A default. Retries return the existing copy. |
 | `GET /api/businesses/{id}` | | `Business` |
 | `POST /api/businesses/{id}/activities` | `ActivityInput[]` | `{"imported": int, "errors": []}` |
 | `POST /api/businesses/{id}/activities/csv` | multipart `file` | `{"imported": int, "errors": [...]}` |

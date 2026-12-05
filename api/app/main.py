@@ -45,13 +45,17 @@ Category = Literal[
 ]
 
 
-class BusinessCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+class BusinessDetails(BaseModel):
+    name: str = Field(min_length=1)
     business_type: BusinessType
     building_id: str | None = None
     floor_area_m2: float = Field(gt=0)
     lng: float | None = Field(default=None, ge=-180, le=180)
     lat: float | None = Field(default=None, ge=-90, le=90)
+
+
+class BusinessCreate(BusinessDetails):
+    name: str = Field(min_length=1, max_length=200)
 
 
 class ActivityInput(BaseModel):
@@ -73,9 +77,15 @@ class ActivityInput(BaseModel):
 class BrowserActivity(ActivityInput):
     source: Literal["form", "csv"]
 
+    @model_validator(mode="after")
+    def preserve_legacy_refrigerant(self):
+        if self.category == "refrigerant" and not self.subcategory:
+            self.subcategory = "R-410A"  # The browser mock used its first refrigerant factor.
+        return self
+
 
 class BrowserBuilding(BaseModel):
-    business: BusinessCreate
+    business: BusinessDetails
     activities: list[BrowserActivity]
 
 
@@ -151,7 +161,7 @@ def owned(s: Session, user: str, business_id: uuid.UUID) -> db.Business:
 
 
 def create_business(
-    s: Session, user: str, body: BusinessCreate, *, business_id: uuid.UUID | None = None
+    s: Session, user: str, body: BusinessDetails, *, business_id: uuid.UUID | None = None
 ) -> db.Business:
     b = db.Business(
         id=business_id,

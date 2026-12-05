@@ -347,6 +347,31 @@ def test_browser_recovery_is_atomic_and_account_scoped(clerk):
     assert clerk.put(path, json=payload, headers=other).json()["id"] != building["id"]
 
 
+def test_browser_recovery_preserves_legacy_name_and_refrigerant(clerk):
+    headers = hdr(token())
+    building = {**CAFE, "name": "A" * 201}
+    refrigerant = {
+        **ROWS[0],
+        "category": "refrigerant",
+        "quantity": 3,
+        "unit": "kg",
+        "subcategory": None,
+        "source": "csv",
+    }
+    assert clerk.post("/api/businesses", json=building, headers=headers).status_code == 422
+    saved = clerk.put(
+        "/api/businesses/import/abcdef12",
+        json={"business": building, "activities": [refrigerant]},
+        headers=headers,
+    )
+    assert saved.status_code == 200
+    assert saved.json()["name"] == building["name"]
+    rows = clerk.get(f"/api/businesses/{saved.json()['id']}/activities", headers=headers).json()
+    assert len(rows) == 1
+    assert rows[0]["subcategory"] == "R-410A"
+    assert rows[0]["quantity"] == 3
+
+
 def test_other_users_business_is_404(clerk):
     bid = clerk.post("/api/businesses", json=CAFE, headers=hdr(token("user_a"))).json()[
         "id"

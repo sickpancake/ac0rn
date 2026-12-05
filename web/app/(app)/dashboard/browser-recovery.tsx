@@ -42,7 +42,7 @@ function RecoveryForm({ getToken }: { getToken: () => Promise<string | null> }) 
     <Card>
       <CardHeader>
         <CardTitle>Recover a building from this browser</CardTitle>
-        <CardDescription>Choose a building you own to copy it and its activity records to your signed-in account.</CardDescription>
+        <CardDescription>Choose a building you own to copy it and its activity records to your account. Each building is copied once. After recovery, add new bills to the account copy.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
         <div className="flex flex-wrap gap-2">

@@ -396,6 +396,9 @@ function WhatIfCard({ p, actions }: { p: Projection; actions: Action[] }) {
       <CardContent className="grid gap-6 lg:grid-cols-[1.7fr_1fr]">
         <div className="min-w-0">
           <ProjectionChart p={p} withActions={w.with_actions_t} actionsLabel="With the actions you picked" />
+          <p className="mt-2 text-xs text-muted-foreground">
+            Your line goes level once the actions you picked are in place: each one is a one-time cut, and nothing else is assumed to change. The target keeps falling to zero in 2050, so closing the gap takes more actions.
+          </p>
           <dl aria-live="polite" className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
             <WhatIfStat label="Emissions cut a year" value={`${fmtT(w.cut_t)} t CO₂e`} sub={`${fmt(w.cut_pct)}% of your footprint`} />
             <WhatIfStat label="Saved a year" value={fmtCad(w.savings_cad)} sub="on energy and fuel bills" />

@@ -35,9 +35,14 @@ export function footprintVisible(zoom: number, areaM2: number): boolean {
   const ramp = (lo: number, hi: number) => Math.max(0, Math.min(1, (areaM2 - lo) / (hi - lo)));
   const atTown = ramp(700, 1800);
   const atMid = ramp(220, 750);
-  const opacity = zoom <= TOWN_ZOOM ? atTown
-    : zoom <= 12.5 ? atTown + ((zoom - TOWN_ZOOM) / (12.5 - TOWN_ZOOM)) * (atMid - atTown)
-    : atMid + ((zoom - 12.5) / (EXTRUSION_MIN_ZOOM - 12.5)) * (1 - atMid);
+  const at = (z: number) => (z >= EXTRUSION_MIN_ZOOM ? 1
+    : z <= TOWN_ZOOM ? atTown
+    : z <= 12.5 ? atTown + ((z - TOWN_ZOOM) / (12.5 - TOWN_ZOOM)) * (atMid - atTown)
+    : atMid + ((z - 12.5) / (EXTRUSION_MIN_ZOOM - 12.5)) * (1 - atMid));
+  // MapLibre blends zoom-and-data expressions between integer zoom stops.
+  const low = Math.floor(zoom);
+  const frac = zoom - low;
+  const opacity = at(low) + frac * (at(low + 1) - at(low));
   return opacity > 0;
 }
 

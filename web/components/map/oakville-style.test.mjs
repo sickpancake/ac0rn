@@ -60,5 +60,6 @@ test("footprintVisible matches wide footprint opacity thresholds", () => {
   assert.equal(footprintVisible(TOWN_ZOOM, 900), true);
   assert.equal(footprintVisible(12, 200), false);
   assert.equal(footprintVisible(12, 300), true);
+  assert.equal(footprintVisible(12.2, 200), true);
   assert.equal(footprintVisible(13, 50), true);
 });

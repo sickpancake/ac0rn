@@ -1,0 +1,157 @@
+{
+  "unknown": {
+    "kg_co2e_per_m2": 21.1,
+    "covers": "Residential sector, Ontario",
+    "source": "NRCan Comprehensive Energy Use Database, Residential sector, Ontario, 2022",
+    "source_url": "https://oee.nrcan.gc.ca/corporate/statistics/neud/dpa/showTable.cfm?type=CP&sector=res&juris=on&year=2022&rn=1&page=0",
+    "year": 2022,
+    "inputs": {
+      "ghg_excl_elec_mt": 17.6,
+      "elec_pj": 158.1,
+      "floor_mm2": 896.7
+    },
+    "electricity_factor_kg_per_kwh": 0.03,
+    "electricity_factor_source": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "note": "Most Oakville buildings are houses, so unknown uses the residential average."
+  },
+  "multifamily_residential": {
+    "kg_co2e_per_m2": 21.1,
+    "covers": "Residential sector, Ontario",
+    "source": "NRCan Comprehensive Energy Use Database, Residential sector, Ontario, 2022",
+    "source_url": "https://oee.nrcan.gc.ca/corporate/statistics/neud/dpa/showTable.cfm?type=CP&sector=res&juris=on&year=2022&rn=1&page=0",
+    "year": 2022,
+    "inputs": {
+      "ghg_excl_elec_mt": 17.6,
+      "elec_pj": 158.1,
+      "floor_mm2": 896.7
+    },
+    "electricity_factor_kg_per_kwh": 0.03,
+    "electricity_factor_source": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "note": "CEUD does not split GHG by dwelling type; residential average."
+  },
+  "office": {
+    "kg_co2e_per_m2": 39.8,
+    "covers": "Offices, Ontario",
+    "source": "NRCan Comprehensive Energy Use Database, Offices, Ontario, 2022",
+    "source_url": "https://oee.nrcan.gc.ca/corporate/statistics/neud/dpa/showTable.cfm?type=CP&sector=com&juris=on&year=2022&rn=12&page=0",
+    "year": 2022,
+    "inputs": {
+      "ghg_excl_elec_mt": 4.6,
+      "elec_pj": 72.8,
+      "floor_mm2": 130.68
+    },
+    "electricity_factor_kg_per_kwh": 0.03,
+    "electricity_factor_source": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "note": null
+  },
+  "retail": {
+    "kg_co2e_per_m2": 45.5,
+    "covers": "Retail trade, Ontario",
+    "source": "NRCan Comprehensive Energy Use Database, Retail trade, Ontario, 2022",
+    "source_url": "https://oee.nrcan.gc.ca/corporate/statistics/neud/dpa/showTable.cfm?type=CP&sector=com&juris=on&year=2022&rn=6&page=0",
+    "year": 2022,
+    "inputs": {
+      "ghg_excl_elec_mt": 1.9,
+      "elec_pj": 26.4,
+      "floor_mm2": 46.6
+    },
+    "electricity_factor_kg_per_kwh": 0.03,
+    "electricity_factor_source": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "note": null
+  },
+  "grocery": {
+    "kg_co2e_per_m2": 45.5,
+    "covers": "Retail trade, Ontario",
+    "source": "NRCan Comprehensive Energy Use Database, Retail trade, Ontario, 2022",
+    "source_url": "https://oee.nrcan.gc.ca/corporate/statistics/neud/dpa/showTable.cfm?type=CP&sector=com&juris=on&year=2022&rn=6&page=0",
+    "year": 2022,
+    "inputs": {
+      "ghg_excl_elec_mt": 1.9,
+      "elec_pj": 26.4,
+      "floor_mm2": 46.6
+    },
+    "electricity_factor_kg_per_kwh": 0.03,
+    "electricity_factor_source": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "note": "Proxy: CEUD has no grocery split. Real grocery stores (refrigeration) are likely higher."
+  },
+  "restaurant": {
+    "kg_co2e_per_m2": 69.8,
+    "covers": "Accommodation and food services, Ontario",
+    "source": "NRCan Comprehensive Energy Use Database, Accommodation and food services, Ontario, 2022",
+    "source_url": "https://oee.nrcan.gc.ca/corporate/statistics/neud/dpa/showTable.cfm?type=CP&sector=com&juris=on&year=2022&rn=20&page=0",
+    "year": 2022,
+    "inputs": {
+      "ghg_excl_elec_mt": 0.9,
+      "elec_pj": 11.6,
+      "floor_mm2": 14.28
+    },
+    "electricity_factor_kg_per_kwh": 0.03,
+    "electricity_factor_source": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "note": "Proxy: CEUD lumps restaurants with hotels."
+  },
+  "hotel": {
+    "kg_co2e_per_m2": 69.8,
+    "covers": "Accommodation and food services, Ontario",
+    "source": "NRCan Comprehensive Energy Use Database, Accommodation and food services, Ontario, 2022",
+    "source_url": "https://oee.nrcan.gc.ca/corporate/statistics/neud/dpa/showTable.cfm?type=CP&sector=com&juris=on&year=2022&rn=20&page=0",
+    "year": 2022,
+    "inputs": {
+      "ghg_excl_elec_mt": 0.9,
+      "elec_pj": 11.6,
+      "floor_mm2": 14.28
+    },
+    "electricity_factor_kg_per_kwh": 0.03,
+    "electricity_factor_source": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "note": null
+  },
+  "warehouse": {
+    "kg_co2e_per_m2": 43.6,
+    "covers": "Transportation and warehousing, Ontario",
+    "source": "NRCan Comprehensive Energy Use Database, Transportation and warehousing, Ontario, 2022",
+    "source_url": "https://oee.nrcan.gc.ca/corporate/statistics/neud/dpa/showTable.cfm?type=CP&sector=com&juris=on&year=2022&rn=8&page=0",
+    "year": 2022,
+    "inputs": {
+      "ghg_excl_elec_mt": 0.5,
+      "elec_pj": 5.7,
+      "floor_mm2": 12.57
+    },
+    "electricity_factor_kg_per_kwh": 0.03,
+    "electricity_factor_source": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "note": null
+  },
+  "manufacturing": {
+    "kg_co2e_per_m2": 43.6,
+    "covers": "Transportation and warehousing, Ontario",
+    "source": "NRCan Comprehensive Energy Use Database, Transportation and warehousing, Ontario, 2022",
+    "source_url": "https://oee.nrcan.gc.ca/corporate/statistics/neud/dpa/showTable.cfm?type=CP&sector=com&juris=on&year=2022&rn=8&page=0",
+    "year": 2022,
+    "inputs": {
+      "ghg_excl_elec_mt": 0.5,
+      "elec_pj": 5.7,
+      "floor_mm2": 12.57
+    },
+    "electricity_factor_kg_per_kwh": 0.03,
+    "electricity_factor_source": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "note": "Proxy for the building only. Industrial process emissions are not included and can be much higher."
+  },
+  "other": {
+    "kg_co2e_per_m2": 49.7,
+    "covers": "Commercial/institutional sector total, Ontario",
+    "source": "NRCan Comprehensive Energy Use Database, Commercial/institutional sector total, Ontario, 2022",
+    "source_url": "https://oee.nrcan.gc.ca/corporate/statistics/neud/dpa/showTable.cfm?type=CP&sector=com&juris=on&year=2022&rn=1&page=0",
+    "year": 2022,
+    "inputs": {
+      "ghg_excl_elec_mt": 13.4,
+      "elec_pj": 191.6,
+      "floor_mm2": 301.9
+    },
+    "electricity_factor_kg_per_kwh": 0.03,
+    "electricity_factor_source": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "note": "Schools, churches, civic and other non-residential buildings."
+  },
+  "_unheated": {
+    "kg_co2e_per_m2": 0,
+    "source": "Assumption: unheated structures, no source",
+    "note": "Applied to OSM/Overture building=garage|shed|carport|roof|parking|..."
+  }
+}

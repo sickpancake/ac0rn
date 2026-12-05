@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import math
+import re
 from calendar import monthrange
 from datetime import date, timedelta
 from functools import cache
@@ -16,10 +17,13 @@ SCOPES = {
     "waste": 3, "freight": 3, "business_travel": 3, "commuting": 3, "purchased_goods": 3, "purchased_services": 3,
 }
 UNITS = {
-    "electricity": "kwh", "natural_gas": "m3", "gasoline": "l", "diesel": "l", "propane": "l", "refrigerant": "kg",
+    "electricity": "kWh", "natural_gas": "m3", "gasoline": "L", "diesel": "L", "propane": "L", "refrigerant": "kg",
     "waste": "kg", "freight": "tkm", "business_travel": "km", "commuting": "km",
-    "purchased_goods": "cad", "purchased_services": "cad",
+    "purchased_goods": "CAD", "purchased_services": "CAD",
 }
+# Activities are stored in the units above. A CSV row may use the next unit up, always 1,000 of the base unit.
+UNIT_STEP = 1000
+NEXT_UNIT_UP = {"kWh": "MWh", "m3": "1000 m3", "L": "kL", "kg": "t", "tkm": "1000 tkm", "km": "1000 km", "CAD": "1000 CAD"}
 DEFAULT_SUB = {"waste": "landfill", "business_travel": "car", "purchased_goods": "other", "purchased_services": "other"}
 SPEND = ("purchased_goods", "purchased_services")
 BUILDING_ENERGY = ("electricity", "natural_gas", "propane")  # what EWRB GHG intensity covers
@@ -69,11 +73,26 @@ def _factor(category: str, subcategory: str | None) -> dict:
     raise ValueError(f"unknown subcategory {sub!r} for {category}")
 
 
+def _unit_key(unit) -> str:
+    """Unit spelling for comparison: case, spaces, thousands commas and the cubed sign don't matter."""
+    return re.sub(r"[\s,]", "", str(unit or "").lower().replace("³", "3"))
+
+
+def to_base_unit(category: str, quantity: float, unit: str) -> tuple[float, str]:
+    """(quantity, unit) in the category's stored unit, converting from the next unit up (MWh, t, kL, 1000 m3 ...)."""
+    scope_of(category)
+    base, key = UNITS[category], _unit_key(unit)
+    if key == _unit_key(NEXT_UNIT_UP[base]):
+        return float(f"{quantity * UNIT_STEP:.15g}"), base  # .15g trims float noise: 1.1 * 1000 is 1100.0000000000002
+    if key != _unit_key(base):
+        raise ValueError(f"unit for {category} must be {base} or {NEXT_UNIT_UP[base]}, got {unit!r}")
+    return quantity, unit
+
+
 def emissions_kg(activity: dict) -> float:
     category = activity.get("category")
     f = _factor(category, activity.get("subcategory"))
-    unit = str(activity.get("unit", "")).strip().lower().replace("³", "3")
-    if unit != UNITS[category]:
+    if _unit_key(activity.get("unit")) != _unit_key(UNITS[category]):
         raise ValueError(f"unit for {category} must be {f['unit']}, got {activity.get('unit')!r}")
     qty = float(activity["quantity"])
     if not math.isfinite(qty) or qty < 0:
@@ -105,8 +124,9 @@ def parse_csv(content: bytes) -> tuple[list[dict], list[dict]]:
                 qty = float(r["quantity"].replace(",", ""))
             except ValueError:
                 raise ValueError(f"quantity {r['quantity']!r} is not a number") from None
+            qty, unit = to_base_unit(r["category"], qty, r["unit"])
             act = {"period_start": start.isoformat(), "period_end": end.isoformat(), "category": r["category"],
-                   "quantity": qty, "unit": r["unit"], "subcategory": r.get("subcategory") or None,
+                   "quantity": qty, "unit": unit, "subcategory": r.get("subcategory") or None,
                    "notes": r.get("notes") or None}
             emissions_kg(act)  # validates category, unit, subcategory, quantity
             rows.append(act)

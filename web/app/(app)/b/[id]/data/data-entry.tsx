@@ -6,8 +6,8 @@ import { CheckCircle2, Download, Loader2, Upload } from "lucide-react";
 import { BusinessHeader } from "@/components/app/business-header";
 import { ErrorState } from "@/components/app/error-state";
 import { PageSkeleton } from "@/components/app/page-skeleton";
+import { BaseUnitHint, UnitSelect } from "@/components/app/unit-select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/compon
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
-import { CATEGORIES, CATEGORY_KEYS, fmt } from "@/lib/categories";
+import { CATEGORIES, CATEGORY_KEYS, NEXT_UNIT_UP, fmt, fmtQty, toBaseQuantity } from "@/lib/categories";
 import type { Activity, Business, Category, ImportResult } from "@/lib/contracts";
 import { useLoad } from "@/lib/use-load";
 
@@ -73,6 +73,7 @@ function ActivityForm({ b, onSaved }: { b: Business; onSaved: () => void }) {
   const [category, setCategory] = useState<Category>("electricity");
   const [[start, end], setDates] = useState(monthBounds);
   const [quantity, setQuantity] = useState("");
+  const [unit, setUnit] = useState(CATEGORIES.electricity.unit);
   const [sub, setSub] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -83,13 +84,17 @@ function ActivityForm({ b, onSaved }: { b: Business; onSaved: () => void }) {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
+    // Saved in the category's base unit whichever unit it was typed in.
+    const typed = Number(quantity);
+    const amount = toBaseQuantity(category, typed, unit) ?? typed;
     try {
       const r = await api.addActivities(b.id, [
-        { period_start: start, period_end: end, category, quantity: Number(quantity), unit: meta.unit, subcategory: meta.sub ? sub || meta.sub.options[0][0] : null, notes: notes || null },
+        { period_start: start, period_end: end, category, quantity: amount, unit: meta.unit, subcategory: meta.sub ? sub || meta.sub.options[0][0] : null, notes: notes || null },
       ]);
       if (r.errors.length) setMsg({ ok: false, text: r.errors.map((x) => x.message).join("; ") });
       else {
-        setMsg({ ok: true, text: `Saved ${meta.label.toLowerCase()}: ${fmt(Number(quantity))} ${meta.unit}.` });
+        const saved = `${fmtQty(amount)} ${meta.unit}`;
+        setMsg({ ok: true, text: `Saved ${meta.label.toLowerCase()}: ${unit === meta.unit ? saved : `${fmtQty(typed)}${/^\d/.test(unit) ? " ×" : ""} ${unit} (${saved})`}.` });
         setQuantity("");
         setNotes("");
         onSaved();
@@ -104,13 +109,13 @@ function ActivityForm({ b, onSaved }: { b: Business; onSaved: () => void }) {
     <Card>
       <CardHeader>
         <CardTitle>Add a bill or line item</CardTitle>
-        <CardDescription>One row per bill. Units are fixed per category so the maths stays right.</CardDescription>
+        <CardDescription>One row per bill. Each category has its own unit; switch to the next unit up if your bills run large.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="category">What is it?</Label>
-            <NativeSelect id="category" className="w-full" value={category} onChange={(e) => { setCategory(e.target.value as Category); setSub(""); }}>
+            <NativeSelect id="category" className="w-full" value={category} onChange={(e) => { const c = e.target.value as Category; setCategory(c); setUnit(CATEGORIES[c].unit); setSub(""); }}>
               {SCOPE_GROUPS.map((g) => (
                 <NativeSelectOptGroup key={g.scope} label={SCOPE_GROUP_LABEL[g.scope]}>
                   {g.keys.map((k) => <NativeSelectOption key={k} value={k}>{CATEGORIES[k].label}</NativeSelectOption>)}
@@ -135,14 +140,15 @@ function ActivityForm({ b, onSaved }: { b: Business; onSaved: () => void }) {
             <Label htmlFor="end">Period end</Label>
             <Input id="end" type="date" required min={start} value={end} onChange={(e) => setDates([start, e.target.value])} />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="qty">Quantity</Label>
             <div className="flex items-center gap-2">
-              <Input id="qty" type="number" inputMode="decimal" min={0} step="any" required value={quantity} onChange={(e) => setQuantity(e.target.value)} aria-describedby="unit" />
-              <Badge variant="outline" id="unit" className="h-8 shrink-0 tabular">{meta.unit}</Badge>
+              <Input id="qty" type="number" inputMode="decimal" min={0} step="any" required value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+              <UnitSelect id="unit" category={category} unit={unit} onChange={setUnit} />
             </div>
+            <BaseUnitHint category={category} quantity={quantity} unit={unit} />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="notes">Note <span className="font-normal text-muted-foreground">(optional)</span></Label>
             <Input id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Jan hydro bill" />
           </div>
@@ -157,6 +163,9 @@ function ActivityForm({ b, onSaved }: { b: Business; onSaved: () => void }) {
     </Card>
   );
 }
+
+// Written without the thousands comma, which would split a CSV cell.
+const CSV_BIG_UNITS = Object.values(NEXT_UNIT_UP).map((u) => u.replace(",", "")).join(", ");
 
 function CsvUpload({ b, onSaved }: { b: Business; onSaved: () => void }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -196,6 +205,10 @@ function CsvUpload({ b, onSaved }: { b: Business; onSaved: () => void }) {
           </a>
           <p className="tabular text-xs text-muted-foreground">period_start, period_end, category, quantity, unit, subcategory, notes</p>
         </div>
+        <p className="text-xs text-muted-foreground">
+          The unit column takes each category&apos;s own unit, or the next unit up for big bills (1,000 times larger):{" "}
+          <span className="tabular">{CSV_BIG_UNITS}</span>.
+        </p>
         <form onSubmit={upload} className="flex flex-wrap items-end gap-3">
           <div className="space-y-2">
             <Label htmlFor="csv">CSV file</Label>

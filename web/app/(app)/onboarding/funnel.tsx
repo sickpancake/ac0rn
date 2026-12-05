@@ -8,6 +8,7 @@ import { Check, Loader2, MapPin } from "lucide-react";
 import { ErrorState } from "@/components/app/error-state";
 import { Logo } from "@/components/app/logo";
 import { Map } from "@/components/app/map";
+import { BaseUnitHint, UnitSelect } from "@/components/app/unit-select";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +18,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, clerkEnabled, usingMock } from "@/lib/api";
-import { BUSINESS_TYPES, CATEGORIES, M2_TO_SQFT, MODE_LABEL, fmt, fmtT, modeReason } from "@/lib/categories";
+import { BUSINESS_TYPES, CATEGORIES, M2_TO_SQFT, MODE_LABEL, fmt, fmtT, modeReason, toBaseQuantity } from "@/lib/categories";
 import type { Business, BusinessType, Category, Mode, SelectedBuilding } from "@/lib/contracts";
 import { EMPTY_DRAFT, STEPS, buildingArea, clearDraft, lastMonth, loadDraft, parseArea, resolveStep, saveDraft, stepHref, type Draft, type StepId } from "@/lib/funnel";
 import { useLoad } from "@/lib/use-load";
@@ -383,6 +384,7 @@ function BillStep({ id, onSaved }: { id: string; onSaved: () => void }) {
   const [category, setCategory] = useState<Category>("electricity");
   const [[start, end], setDates] = useState(() => lastMonth());
   const [quantity, setQuantity] = useState("");
+  const [unit, setUnit] = useState(CATEGORIES.electricity.unit);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -396,8 +398,10 @@ function BillStep({ id, onSaved }: { id: string; onSaved: () => void }) {
     if (busy) return;
     setBusy(true);
     setProblem(null);
+    // Saved in the category's base unit whichever unit it was typed in.
+    const amount = toBaseQuantity(category, Number(quantity), unit) ?? Number(quantity);
     try {
-      const r = await api.addActivities(id, [{ period_start: start, period_end: end, category, quantity: Number(quantity), unit: meta.unit, subcategory: null, notes: null }]);
+      const r = await api.addActivities(id, [{ period_start: start, period_end: end, category, quantity: amount, unit: meta.unit, subcategory: null, notes: null }]);
       if (!r.errors.length) return onSaved();
       setProblem(r.errors.map((x) => x.message).join("; "));
     } catch (err) {
@@ -435,7 +439,7 @@ function BillStep({ id, onSaved }: { id: string; onSaved: () => void }) {
                     key={f.category}
                     type="button"
                     aria-pressed={category === f.category}
-                    onClick={() => setCategory(f.category)}
+                    onClick={() => { setCategory(f.category); setUnit(CATEGORIES[f.category].unit); }}
                     className={cn("rounded-md px-3 py-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", category === f.category ? "bg-foreground text-background" : "hover:bg-muted")}
                   >
                     {f.label}
@@ -445,7 +449,7 @@ function BillStep({ id, onSaved }: { id: string; onSaved: () => void }) {
               <p className="text-xs text-muted-foreground">{meta.label}: {meta.hint.charAt(0).toLowerCase() + meta.hint.slice(1)}.</p>
             </fieldset>
 
-            <div className="grid gap-6 sm:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="start">Period start</Label>
                 <Input id="start" type="date" required value={start} onChange={(e) => setDates([e.target.value, end])} />
@@ -454,12 +458,13 @@ function BillStep({ id, onSaved }: { id: string; onSaved: () => void }) {
                 <Label htmlFor="end">Period end</Label>
                 <Input id="end" type="date" required min={start} value={end} onChange={(e) => setDates([start, e.target.value])} />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="qty">Amount used</Label>
                 <div className="flex items-center gap-2">
-                  <Input id="qty" type="number" inputMode="decimal" min={0} step="any" required value={quantity} onChange={(e) => setQuantity(e.target.value)} aria-describedby="qty-unit" />
-                  <Badge variant="outline" id="qty-unit" className="h-8 shrink-0 tabular">{meta.unit}</Badge>
+                  <Input id="qty" type="number" inputMode="decimal" min={0} step="any" required value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+                  <UnitSelect id="qty-unit" category={category} unit={unit} onChange={setUnit} />
                 </div>
+                <BaseUnitHint category={category} quantity={quantity} unit={unit} />
               </div>
             </div>
 

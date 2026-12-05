@@ -16,7 +16,7 @@ import type {
   Projection,
   SpendFactor,
 } from "./contracts";
-import { CATEGORIES, EWRB_M2 } from "./categories";
+import { CATEGORIES, EWRB_M2, NEXT_UNIT_UP, toBaseQuantity } from "./categories";
 import { HDD_SOURCE, SEASONAL, coveredShare } from "./insights";
 import type { Api } from "./api";
 
@@ -79,7 +79,7 @@ const SPEND: SpendFactor[] = [
 function factorFor(a: ActivityInput): { kg: number; source: string; year: number; unit: string } {
   const meta = CATEGORIES[a.category];
   if (!meta) throw new Error(`unknown category "${a.category}"`);
-  if (a.unit !== meta.unit) throw new Error(`${a.category} must be in ${meta.unit}, got "${a.unit}"`);
+  if (a.unit !== meta.unit) throw new Error(`${a.category} must be in ${meta.unit} or ${NEXT_UNIT_UP[meta.unit].replace(",", "")}, got "${a.unit}"`);
   if (a.category === "purchased_goods" || a.category === "purchased_services") {
     const s = SPEND.find((x) => x.subcategory === a.subcategory) ?? SPEND.find((x) => x.subcategory.startsWith("other_"))!;
     return { kg: s.kg_co2e_per_cad, source: s.source, year: 2026, unit: "CAD" };
@@ -201,6 +201,9 @@ function parseCsv(text: string): { rows: ActivityInput[]; errors: ImportResult["
       subcategory: get("subcategory") || null,
       notes: get("notes") || null,
     };
+    // Like the engine: the unit column also takes the next unit up (MWh, t, kL ...); rows are kept in the base unit.
+    const base = CATEGORIES[row.category] ? toBaseQuantity(row.category, row.quantity, row.unit) : null;
+    if (base !== null) Object.assign(row, { quantity: base, unit: CATEGORIES[row.category].unit });
     const err = validate(row);
     if (err) errors.push({ row: i + 2, message: err });
     else rows.push(row);

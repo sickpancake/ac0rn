@@ -69,6 +69,35 @@ export const CATEGORIES: Record<
 };
 export const CATEGORY_KEYS = Object.keys(CATEGORIES) as Category[];
 
+// Bills are stored in each category's base unit. Businesses with bigger bills can type in the next unit up,
+// which is always 1,000 of the base unit; the amount is converted before it is saved.
+export const UNIT_STEP = 1000;
+export const NEXT_UNIT_UP: Record<string, string> = {
+  kWh: "MWh",
+  m3: "1,000 m3",
+  L: "kL",
+  kg: "t",
+  tkm: "1,000 tkm",
+  km: "1,000 km",
+  CAD: "1,000 CAD",
+};
+const unitKey = (unit: string) => unit.toLowerCase().replace("³", "3").replace(/[\s,]/g, "");
+
+/** The units a category can be entered in: its base unit, then the next unit up. */
+export function unitChoices(category: Category): [string, string] {
+  const base = CATEGORIES[category].unit;
+  return [base, NEXT_UNIT_UP[base]];
+}
+
+/** A typed amount in the category's base unit, or null when the unit is not one the category takes. */
+export function toBaseQuantity(category: Category, quantity: number, unit: string): number | null {
+  const [base, up] = unitChoices(category);
+  if (unitKey(unit) === unitKey(base)) return quantity;
+  // toPrecision trims float noise: 1.1 * 1000 is 1100.0000000000002.
+  if (unitKey(unit) === unitKey(up)) return Number((quantity * UNIT_STEP).toPrecision(15));
+  return null;
+}
+
 export const BUSINESS_TYPES: Record<BusinessType, string> = {
   office: "Office",
   retail: "Retail store",
@@ -98,6 +127,8 @@ export const SCOPE_COLOR: Record<Scope, string> = { 1: "var(--chart-1)", 2: "var
 
 export const fmt = (n: number, digits = 0) =>
   n.toLocaleString("en-CA", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+/** An amount as typed, with up to three decimals (fmt rounds to whole numbers). */
+export const fmtQty = (n: number) => n.toLocaleString("en-CA", { maximumFractionDigits: 3 });
 export const fmtT = (t: number) => fmt(t, t < 10 ? 2 : t < 100 ? 1 : 0);
 export const fmtCad = (n: number) =>
   n.toLocaleString("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });

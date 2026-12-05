@@ -75,6 +75,7 @@ Auth: `Authorization: Bearer <Clerk session JWT>`. In **demo mode** (no `CLERK_J
 | `GET /api/benchmarks` | public, no auth | rows of `benchmarks.json` |
 | `GET /api/businesses` | | `Business[]` (only the caller's). An account with no businesses first gets 3 labelled demo businesses (also on its first POST). |
 | `POST /api/businesses` | `BusinessCreate` | `Business` |
+| `PUT /api/businesses/import/{browser_id}` | `{ business: BusinessCreate, activities: (ActivityInput & { source: "form" \| "csv" })[] }` | `Business`. Signed-in recovery of one browser-saved building and its activity records in a single transaction. Retries for the same account and browser building ID return the saved building. |
 | `GET /api/businesses/{id}` | | `Business` |
 | `POST /api/businesses/{id}/activities` | `ActivityInput[]` | `{"imported": int, "errors": []}` |
 | `POST /api/businesses/{id}/activities/csv` | multipart `file` | `{"imported": int, "errors": [...]}` |
@@ -181,7 +182,7 @@ type CarbonMapProps = {
 | `emission_factors` | browser (anon, select) + Python | seeded from `api/app/engine/data/factors.json` |
 | `benchmarks` | browser (anon, select) + Python | seeded from `api/app/engine/data/benchmarks.json` |
 
-RLS is on for every table. Only `emission_factors` and `benchmarks` get `grant select ... to anon` plus a select policy. Python connects to Postgres with `DATABASE_URL`. On Vercel, use the Supabase Transaction pooler (port 6543). With no `DATABASE_URL`, local demo mode uses SQLite at `api/ac0rn.db`.
+RLS is on for every table. Only `emission_factors` and `benchmarks` get `grant select ... to anon` plus a select policy. Python connects to Postgres with `DATABASE_URL`. On Vercel, use the Supabase Transaction pooler (port 6543). Signed-in accounts require Postgres and never fall back to browser storage. With no `DATABASE_URL`, the local API demo uses SQLite at `api/ac0rn.db`.
 
 ## Engine functions (`feat/engine` makes, `feat/api` calls)
 
@@ -216,9 +217,9 @@ Every number carries its source. If two sources disagree (e.g. the Ontario grid 
 
 | var | where | demo default |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | web | `http://localhost:8000` |
+| `NEXT_PUBLIC_API_URL` | web | `http://localhost:8000` for the local API. If both this URL and the Clerk publishable key are unset, use the browser demo. |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | web | unset = demo mode, no login |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web | unset = read public data from the API instead |
 | `CLERK_JWKS_URL`, `CLERK_ISSUER` | api | unset = demo mode |
-| `DATABASE_URL` | api | unset = SQLite |
+| `DATABASE_URL` | api | unset = SQLite in local demo mode |
 | `CORS_ORIGINS` | api | `http://localhost:3000` |

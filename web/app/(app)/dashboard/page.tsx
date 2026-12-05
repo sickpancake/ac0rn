@@ -15,11 +15,12 @@ import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartToo
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { clerkEnabled } from "@/lib/api";
+import { API_URL, clerkEnabled } from "@/lib/api";
 import { CATEGORIES, MODE_LABEL, fmt, fmtCad, fmtT } from "@/lib/categories";
 import type { Category, Footprint, Scope } from "@/lib/contracts";
 import { nextStep } from "@/lib/funnel";
 import { PAYBACK_LIMIT_YEARS, axisDigits, bestYear, paysBack } from "@/lib/insights";
+import { BrowserRecovery } from "./browser-recovery";
 import { type Entry, PortfolioMap, useBuildings, usePortfolio } from "./portfolio";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -46,6 +47,7 @@ function Page({ children, actions, sub }: { children: React.ReactNode; actions?:
         <PageTitle sub={sub}>{clerkEnabled ? <Greeting /> : "Welcome back."}</PageTitle>
         {actions}
       </header>
+      {clerkEnabled && API_URL && <BrowserRecovery />}
       {children}
     </main>
   );

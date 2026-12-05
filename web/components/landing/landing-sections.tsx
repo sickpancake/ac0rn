@@ -124,7 +124,7 @@ export function LandingSections() {
           <div>
             <RevealText id="what-title" className={h2} lines={["Your bills already hold", "your carbon footprint."]} />
             <p className="mt-8 max-w-xl text-lg leading-relaxed text-white/60 text-pretty">
-              ac0rn takes the numbers on your hydro, gas, fuel, waste and supplier bills and turns them into emissions
+              Ac0rn takes the numbers on your hydro, gas, fuel, waste and supplier bills and turns them into emissions
               with Government of Canada factors. Then it ranks the cuts that save you money first. It&apos;s rules and
               arithmetic, not AI guesses, with a source for every number.
             </p>
@@ -214,7 +214,7 @@ export function LandingSections() {
 
           <p className="mt-20 max-w-2xl text-lg leading-relaxed text-white/60 text-pretty">
             Big buildings in Ontario already have to report their energy every year. Most Oakville businesses are
-            smaller than that, with no consultant budget and no clear idea where their carbon comes from. ac0rn is built
+            smaller than that, with no consultant budget and no clear idea where their carbon comes from. Ac0rn is built
             for both.
           </p>
         </div>

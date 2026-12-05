@@ -9,7 +9,7 @@ const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axe
 const hostGrotesk = Host_Grotesk({ variable: "--font-host-grotesk", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "ac0rn · Oakville business carbon", template: "%s · ac0rn" },
+  title: { default: "Ac0rn", template: "%s · Ac0rn" },
   description: "Track, map and cut business carbon emissions in Oakville.",
 };
 

@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import db, engine, seed
-from app.auth import DEMO_USER, cors_origins, current_user
+from app.auth import cors_origins, current_user
 
 log = logging.getLogger(__name__)
 MAX_CSV_BYTES = 2 * 1024 * 1024
@@ -151,11 +151,14 @@ def create_business(s: Session, user: str, body: BusinessCreate) -> db.Business:
     return b
 
 
-def seed_demo(s: Session) -> None:
+def seed_demo(s: Session, user: str) -> None:
+    """Give an account with no businesses the 3 labelled demo businesses, so a new sign-up sees a full dashboard."""
+    if s.scalar(select(db.Business.id).where(db.Business.owner_id == user).limit(1)):
+        return
     for name, btype, area, lng, lat, rows in seed.DEMO_BUSINESSES:
         b = create_business(
             s,
-            DEMO_USER,
+            user,
             BusinessCreate(
                 name=name, business_type=btype, floor_area_m2=area, lng=lng, lat=lat
             ),
@@ -210,14 +213,15 @@ def list_businesses(s: DB, user: User):
         .order_by(db.Business.created_at)
     )
     rows = s.scalars(q).all()
-    if not rows and user == DEMO_USER:
-        seed_demo(s)
+    if not rows:
+        seed_demo(s, user)
         rows = s.scalars(q).all()
     return [business_out(b) for b in rows]
 
 
 @app.post("/api/businesses")
 def post_business(body: BusinessCreate, s: DB, user: User):
+    seed_demo(s, user)  # first contact may be onboarding, before any list call
     b = create_business(s, user, body)
     s.commit()
     return business_out(b)

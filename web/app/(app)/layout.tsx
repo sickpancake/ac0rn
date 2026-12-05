@@ -18,11 +18,11 @@ export default function ToolsLayout({ children }: { children: React.ReactNode })
             Factors: Environment and Climate Change Canada. Buildings: Town of Oakville Open Data. Benchmarks: Ontario EWRB (OGL–Ontario).
           </p>
           <p>
-            <Link href="/methodology" className="underline underline-offset-2">How we calculate</Link> · MIT ·{" "}
-            <a href="https://github.com/sickpancake/ac0rn" className="underline underline-offset-2">Source</a> ·{" "}
-            <Link href="/terms" className="underline underline-offset-2">Terms of Service</Link> ·{" "}
-            <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link> ·{" "}
-            <Link href="/privacy#cookies" className="underline underline-offset-2">Cookies</Link>
+            <Link href="/methodology" className="underline underline-offset-2">How we calculate</Link>,{" "}
+            <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>,{" "}
+            <Link href="/privacy#cookies" className="underline underline-offset-2">Cookies</Link>,{" "}
+            <Link href="/terms" className="underline underline-offset-2">Terms of Service</Link>, MIT licence,{" "}
+            <a href="https://github.com/sickpancake/ac0rn" className="underline underline-offset-2">Source</a>
           </p>
         </div>
       </footer>

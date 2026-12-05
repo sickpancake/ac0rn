@@ -7,7 +7,7 @@ export const LAST_UPDATED = "December 5, 2026";
 export function LegalPage({ kicker, title, intro, children }: { kicker: string; title: string; intro: ReactNode; children: ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
-      <p className="text-xs font-medium uppercase tracking-[0.2em] text-ember">{kicker}</p>
+      <p className="text-sm text-muted-foreground">{kicker}</p>
       <h1 className="mt-3 text-4xl font-medium text-balance sm:text-5xl">{title}</h1>
       <p className="mt-3 text-sm text-muted-foreground">Last updated: {LAST_UPDATED}</p>
       <div className="mt-6 max-w-prose space-y-3 text-lg text-pretty text-muted-foreground">{intro}</div>

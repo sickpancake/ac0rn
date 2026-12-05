@@ -145,7 +145,7 @@ export default function Privacy() {
             [
               <C key="5">ac0rn-mock-v1</C>,
               "Ac0rn (localStorage)",
-              "Offline demo mode only: keeps sample data in your browser; never sent to us",
+              "Keeps demo and older browser-saved buildings and bills on this device. If you use dashboard recovery, the selected building and its activity records are copied to your account.",
               "Until you clear browser data",
             ],
           ]}

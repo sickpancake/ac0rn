@@ -1,4 +1,4 @@
-// In-browser stand-in for the Python API, used only when NEXT_PUBLIC_API_URL is unset.
+// In-browser stand-in for the Python API, used in demos without an API or sign-in.
 // shortcut: simplified maths and illustrative factors, not the engine; set NEXT_PUBLIC_API_URL for real numbers.
 import type {
   Action,
@@ -124,12 +124,27 @@ function seed(): Store {
   return { businesses: [demo], activities: { demo: rows.map((r, i) => toActivity(r, "form", i)) } };
 }
 
-function load(): Store {
+function readSavedStore(): Store | undefined {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
+    const store = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(store?.businesses) && store.activities && typeof store.activities === "object") {
+      return store;
+    }
   } catch {}
-  return seed();
+}
+
+export function browserBuildings() {
+  const store = readSavedStore();
+  return store?.businesses.flatMap((business) => {
+    if (!business || typeof business.id !== "string" || !/^[0-9a-f]{8}$/.test(business.id) || typeof business.name !== "string") return [];
+    const activities = Object.hasOwn(store.activities, business.id) ? store.activities[business.id] : [];
+    return Array.isArray(activities) ? [{ id: business.id, business, activities }] : [];
+  }) ?? [];
+}
+
+function load(): Store {
+  return readSavedStore() ?? seed();
 }
 function save(s: Store) {
   try {

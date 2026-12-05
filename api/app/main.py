@@ -4,14 +4,15 @@ import uuid
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError, model_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import db, engine, seed
-from app.auth import cors_origins, current_user
+from app.auth import DEMO_USER, cors_origins, current_user
 
 log = logging.getLogger(__name__)
 MAX_CSV_BYTES = 2 * 1024 * 1024
@@ -44,13 +45,17 @@ Category = Literal[
 ]
 
 
-class BusinessCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+class BusinessDetails(BaseModel):
+    name: str = Field(min_length=1)
     business_type: BusinessType
     building_id: str | None = None
     floor_area_m2: float = Field(gt=0)
     lng: float | None = Field(default=None, ge=-180, le=180)
     lat: float | None = Field(default=None, ge=-90, le=90)
+
+
+class BusinessCreate(BusinessDetails):
+    name: str = Field(min_length=1, max_length=200)
 
 
 class ActivityInput(BaseModel):
@@ -67,6 +72,21 @@ class ActivityInput(BaseModel):
         if self.period_end < self.period_start:
             raise ValueError("period_end is before period_start")
         return self
+
+
+class BrowserActivity(ActivityInput):
+    source: Literal["form", "csv"]
+
+    @model_validator(mode="after")
+    def preserve_legacy_refrigerant(self):
+        if self.category == "refrigerant" and not self.subcategory:
+            self.subcategory = "R-410A"  # The browser mock used its first refrigerant factor.
+        return self
+
+
+class BrowserBuilding(BaseModel):
+    business: BusinessDetails
+    activities: list[BrowserActivity]
 
 
 app = FastAPI(title="ac0rn API")
@@ -124,7 +144,7 @@ def build_activity(
     data = a.model_dump(mode="json")
     return db.Activity(
         business_id=business_id,
-        **a.model_dump(),
+        **a.model_dump(exclude={"source"}),
         source=source,
         scope=engine.scope_of(a.category),
         kg_co2e=engine.emissions_kg(data),
@@ -140,8 +160,11 @@ def owned(s: Session, user: str, business_id: uuid.UUID) -> db.Business:
     return b
 
 
-def create_business(s: Session, user: str, body: BusinessCreate) -> db.Business:
+def create_business(
+    s: Session, user: str, body: BusinessDetails, *, business_id: uuid.UUID | None = None
+) -> db.Business:
     b = db.Business(
+        id=business_id,
         owner_id=user,
         mode=engine.detect_mode(body.floor_area_m2, body.business_type),
         **body.model_dump(),
@@ -153,8 +176,20 @@ def create_business(s: Session, user: str, body: BusinessCreate) -> db.Business:
 
 def seed_demo(s: Session, user: str) -> None:
     """Give an account with no businesses the 3 labelled demo businesses, so a new sign-up sees a full dashboard."""
-    if s.scalar(select(db.Business.id).where(db.Business.owner_id == user).limit(1)):
+    existing = select(db.Business.id).where(db.Business.owner_id == user).limit(1)
+    if s.scalar(existing):
         return
+    if s.get_bind().dialect.name == "postgresql":
+        # The dashboard's sidebar and main view can both reach an empty account at once.
+        s.execute(
+            select(
+                func.pg_advisory_xact_lock(
+                    func.hashtextextended(f"ac0rn:seed:{user}", 0)
+                )
+            )
+        )
+        if s.scalar(existing):
+            return
     for name, btype, area, lng, lat, rows in seed.DEMO_BUSINESSES:
         b = create_business(
             s,
@@ -227,6 +262,40 @@ def post_business(body: BusinessCreate, s: DB, user: User):
     seed_demo(s, user)  # first contact may be onboarding, before any list call
     b = create_business(s, user, body)
     s.commit()
+    return business_out(b)
+
+
+@app.put("/api/businesses/import/{browser_id}")
+def import_browser_building(
+    browser_id: Annotated[str, Path(pattern=r"^[0-9a-f]{8}$")],
+    body: BrowserBuilding,
+    s: DB,
+    user: User,
+):
+    if user == DEMO_USER:
+        raise HTTPException(401, "Sign in to recover a building")
+    business_id = uuid.uuid5(
+        uuid.NAMESPACE_URL, f"ac0rn:browser-building:{user}:{browser_id}"
+    )
+    if s.get(db.Business, business_id) is not None:
+        return business_out(owned(s, user, business_id))
+
+    rows = []
+    for i, a in enumerate(body.activities, start=1):
+        try:
+            rows.append(build_activity(business_id, a, a.source))
+        except ValueError as e:
+            raise HTTPException(422, f"Activity {i} could not be recovered. {e}") from e
+    seed_demo(s, user)
+    try:
+        b = create_business(s, user, body.business, business_id=business_id)
+        s.add_all(rows)
+        s.commit()
+    except IntegrityError:
+        s.rollback()
+        if s.get(db.Business, business_id) is None:
+            raise
+        b = owned(s, user, business_id)  # Another request finished the same import.
     return business_out(b)
 
 

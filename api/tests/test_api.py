@@ -175,6 +175,19 @@ def test_vercel_without_clerk_refuses_private_routes(client, monkeypatch):
     assert client.get("/api/factors").status_code == 200  # public data still works
 
 
+def test_local_demo_refuses_account_token(client):
+    assert (
+        client.post("/api/businesses", json=CAFE, headers=hdr(token())).status_code
+        == 503
+    )
+    assert (
+        client.put(
+            "/api/businesses/import/deadbeef", json={"business": CAFE, "activities": []}
+        ).status_code
+        == 401
+    )
+
+
 def test_csv_too_large(client):
     bid = client.post("/api/businesses", json=CAFE).json()["id"]
     big = b"period_start,period_end,category,quantity,unit\n" + b"x" * (2 * 1024 * 1024)
@@ -286,6 +299,77 @@ def test_new_account_onboarding_first_gets_demos_once(clerk):
     assert (
         len(clerk.get("/api/businesses", headers=hdr(token("user_other"))).json()) == 3
     )
+
+
+def test_buildings_and_bills_survive_a_new_session(clerk):
+    first = hdr(token(sid="session_one"))
+    building = {**CAFE, "building_id": "oakville-123"}
+    saved = clerk.post("/api/businesses", json=building, headers=first).json()
+    path = f"/api/businesses/{saved['id']}"
+    assert clerk.post(f"{path}/activities", json=ROWS, headers=first).status_code == 200
+
+    with TestClient(api) as other_browser:
+        second = hdr(token(sid="session_two"))
+        response = other_browser.get("/api/businesses", headers=second)
+        assert response.headers["cache-control"] == "private, no-store"
+        loaded = next(b for b in response.json() if b["id"] == saved["id"])
+        assert {key: loaded[key] for key in building} == building
+        assert other_browser.get(path, headers=second).json() == loaded
+        bills = other_browser.get(f"{path}/activities", headers=second).json()
+        assert {bill["category"]: bill["quantity"] for bill in bills} == {
+            row["category"]: row["quantity"] for row in ROWS
+        }
+
+
+def test_browser_recovery_is_atomic_and_account_scoped(clerk):
+    path = "/api/businesses/import/deadbeef"
+    first = hdr(token(sid="session_one"))
+    rows = [{**row, "source": "csv"} for row in ROWS]
+    payload = {"business": CAFE, "activities": rows}
+    assert clerk.put(path, json=payload).status_code == 401
+    invalid = {**payload, "activities": [rows[0], {**rows[1], "unit": "unknown"}]}
+    assert clerk.put(path, json=invalid, headers=first).status_code == 422
+    assert CAFE["name"] not in [
+        b["name"] for b in clerk.get("/api/businesses", headers=first).json()
+    ]
+
+    result = clerk.put(path, json=payload, headers=first)
+    assert result.status_code == 200
+    building = result.json()
+    api_path = f"/api/businesses/{building['id']}"
+    second = hdr(token(sid="session_two"))
+    assert clerk.put(path, json=payload, headers=second).json()["id"] == building["id"]
+    bills = clerk.get(f"{api_path}/activities", headers=second).json()
+    assert len(bills) == len(rows)
+    assert all(bill["source"] == "csv" for bill in bills)
+    other = hdr(token("user_b"))
+    assert clerk.get(api_path, headers=other).status_code == 404
+    assert clerk.put(path, json=payload, headers=other).json()["id"] != building["id"]
+
+
+def test_browser_recovery_preserves_legacy_name_and_refrigerant(clerk):
+    headers = hdr(token())
+    building = {**CAFE, "name": "A" * 201}
+    refrigerant = {
+        **ROWS[0],
+        "category": "refrigerant",
+        "quantity": 3,
+        "unit": "kg",
+        "subcategory": None,
+        "source": "csv",
+    }
+    assert clerk.post("/api/businesses", json=building, headers=headers).status_code == 422
+    saved = clerk.put(
+        "/api/businesses/import/abcdef12",
+        json={"business": building, "activities": [refrigerant]},
+        headers=headers,
+    )
+    assert saved.status_code == 200
+    assert saved.json()["name"] == building["name"]
+    rows = clerk.get(f"/api/businesses/{saved.json()['id']}/activities", headers=headers).json()
+    assert len(rows) == 1
+    assert rows[0]["subcategory"] == "R-410A"
+    assert rows[0]["quantity"] == 3
 
 
 def test_other_users_business_is_404(clerk):

@@ -28,6 +28,11 @@ export type ActivityInput = {
   notes?: string | null;
 };
 export type Activity = ActivityInput & { id: string; scope: Scope; kg_co2e: number; source: "form" | "csv" };
+export type BrowserBuilding = {
+  id: string;
+  business: BusinessCreate;
+  activities: (ActivityInput & { source: Activity["source"] })[];
+};
 export type ImportResult = { imported: number; errors: { row: number; message: string }[] };
 
 export type Footprint = {

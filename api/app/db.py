@@ -95,6 +95,11 @@ class BenchmarkRow(Base):
 
 def database_url() -> str:
     url = os.getenv("DATABASE_URL")
+    if os.getenv("CLERK_JWKS_URL") and (
+        not url
+        or not url.startswith(("postgres://", "postgresql://", "postgresql+psycopg://"))
+    ):
+        raise RuntimeError("Signed-in accounts require a Postgres DATABASE_URL")
     if not url:
         if "VERCEL" in os.environ:
             raise RuntimeError(

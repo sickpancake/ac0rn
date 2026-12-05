@@ -47,6 +47,10 @@ Each project's `vercel.json` sets the function region to Portland (`pdx1`), near
 2. On `ac0rn-web`, set `NEXT_PUBLIC_API_URL` to the API URL. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`. Deploy the web app and copy its URL.
 3. On `ac0rn-api`, set `CORS_ORIGINS` to the web URL and redeploy the API. Open `<api URL>/health` and check that it shows `{"ok":true,"demo":false}`.
 
+Every web project offering sign-in must use the same Clerk instance and `NEXT_PUBLIC_API_URL` so all domains use the same Supabase database. For the existing `ac0rn` project (`ac0rn.vercel.app` and `app-ac0rn.vercel.app`), set `NEXT_PUBLIC_API_URL=https://ac0rn-api.vercel.app` in Production. On `ac0rn-api`, append `https://ac0rn.vercel.app,https://app-ac0rn.vercel.app` to `CORS_ORIGINS`, keeping `https://ac0rn-web.vercel.app` and any other approved origins. Redeploy the API first, then the web projects. Next.js includes `NEXT_PUBLIC_API_URL` at build time.
+
+After both deployments, sign in on the browser and site address where you originally saved a building. If the dashboard shows **Recover a building from this browser**, select the building and copy it to your account. The copy includes its activity records. Open the dashboard in a second browser with the same account to verify it appears there.
+
 See [Team tasks](docs/TEAM_TASKS.md#task-1-put-the-app-online-on-vercel) for the full setup steps.
 
 ## Data sources and credits

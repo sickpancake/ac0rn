@@ -151,7 +151,7 @@ function Loaded({ b, years, startYear }: { b: Business; years: number[]; startYe
             <CardHeader>
               <CardTitle className="text-xl">Your action plan</CardTitle>
               <CardDescription>
-                Ranked by cost per tonne. Solid bars save money, faint bars cost money. Wider bars cut more carbon.
+                Ranked by what each tonne of CO₂e avoided costs you. Solid bars save money, faint bars cost money. Wider bars cut more emissions.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -283,7 +283,7 @@ function SmallLead({ fp, actions, estimated, partial }: { fp: Footprint; actions
         n={2}
         label="You could save a year"
         value={actions ? fmtCad(saved) : "…"}
-        note={actions ? (top.length ? `and cut ${fmtT(cut)} t with your top ${top.length === 1 ? "cut" : `${top.length} cuts`}` : "Add more data to unlock actions") : "Ranking actions…"}
+        note={actions ? (top.length ? `and cut ${fmtT(cut)} t CO₂e a year with your top ${top.length === 1 ? "action" : `${top.length} actions`}` : "Add more data to unlock actions") : "Ranking actions…"}
       />
       <PlainTerms tonnes={fp.total_t} partial={partial} />
     </StatRow>
@@ -323,7 +323,7 @@ function TopCuts({ actions, total, estimated }: { actions: Action[]; total: numb
           Your top {COUNT[cuts.length]}. <span className="text-white/40">Start here.</span>
         </h2>
         <p className="mt-3 max-w-2xl text-white/60">
-          The biggest cuts that pay for themselves within {PAYBACK_LIMIT_YEARS} years come first, then the cheapest per tonne.
+          A cut is a change that lowers your emissions. The biggest ones whose bill savings repay their cost within {PAYBACK_LIMIT_YEARS} years come first, then the cheapest for each tonne of CO₂e avoided.
           {estimated ? " Worked out from your full-year estimate." : ""}
         </p>
       </div>
@@ -397,7 +397,7 @@ function WhatIfCard({ p, actions }: { p: Projection; actions: Action[] }) {
         <div className="min-w-0">
           <ProjectionChart p={p} withActions={w.with_actions_t} actionsLabel="With the actions you picked" />
           <dl aria-live="polite" className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-            <WhatIfStat label="Cut a year" value={`${fmtT(w.cut_t)} t`} sub={`${fmt(w.cut_pct)}% of your footprint`} />
+            <WhatIfStat label="Emissions cut a year" value={`${fmtT(w.cut_t)} t CO₂e`} sub={`${fmt(w.cut_pct)}% of your footprint`} />
             <WhatIfStat label="Saved a year" value={fmtCad(w.savings_cad)} sub="on energy and fuel bills" />
             <WhatIfStat label="Upfront" value={fmtCad(w.upfront_cad)} sub="before rebates" />
             {gap != null && w.t_2030 != null && w.target_2030 != null && (
@@ -420,7 +420,7 @@ function WhatIfCard({ p, actions }: { p: Projection; actions: Action[] }) {
                   <span className="min-w-0">
                     <span className="block text-sm">{a.title}</span>
                     <span className="block tabular text-xs text-muted-foreground">
-                      cuts {fmtT(a.reduction_t_per_year)} t, {a.annual_savings_cad >= 0 ? `saves ${fmtCad(a.annual_savings_cad)}` : `adds ${fmtCad(-a.annual_savings_cad)}`} a year
+                      cuts {fmtT(a.reduction_t_per_year)} t CO₂e, {a.annual_savings_cad >= 0 ? `saves ${fmtCad(a.annual_savings_cad)}` : `adds ${fmtCad(-a.annual_savings_cad)}`} a year
                     </span>
                   </span>
                 </label>

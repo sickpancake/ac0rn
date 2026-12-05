@@ -19,7 +19,7 @@ import { clerkEnabled } from "@/lib/api";
 import { CATEGORIES, MODE_LABEL, fmt, fmtCad, fmtT } from "@/lib/categories";
 import type { Category, Footprint, Scope } from "@/lib/contracts";
 import { nextStep } from "@/lib/funnel";
-import { axisDigits, bestYear } from "@/lib/insights";
+import { PAYBACK_LIMIT_YEARS, axisDigits, bestYear, paysBack } from "@/lib/insights";
 import { type Entry, PortfolioMap, useBuildings, usePortfolio } from "./portfolio";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -94,7 +94,7 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
   // Open on the year with the most bills. Opening on the newest year hid a full year of data behind one recent bill.
   const [year, setYear] = useState(() => bestYear(rows.flatMap((r) => r.acts.map((a) => a.period_start)), new Date().getFullYear() - 1));
   const p = usePortfolio(rows, year);
-  const [showSavings, setShowSavings] = useState(false);
+  const [open, setOpen] = useState<"savings" | "cuts" | null>(null);
 
   const picker = years.length > 1 && (
     <label className="flex items-center gap-3 font-mono text-[11px] text-white/40">
@@ -113,7 +113,8 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
   const actions = entries.flatMap((e) => e.actions.map((a) => ({ ...a, building: e.b }))).sort((x, y) => x.cost_per_tonne_cad - y.cost_per_tonne_cad);
   const saving = actions.filter((a) => a.annual_savings_cad > 0);
   const savings = saving.reduce((s, a) => s + a.annual_savings_cad, 0);
-  const cut = actions.filter((a) => a.payback_years != null && a.payback_years <= 10).reduce((s, a) => s + a.reduction_t_per_year, 0);
+  const cutting = actions.filter(paysBack);
+  const cut = cutting.reduce((s, a) => s + a.reduction_t_per_year, 0);
   const tracked = entries.filter((e) => e.fp).length;
   const area = entries.reduce((s, e) => s + e.b.floor_area_m2, 0);
   // The totals are full-year estimates wherever a building has only part of a year of hydro or gas bills.
@@ -128,10 +129,19 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
       value: fmtT(all.total_t),
       unit: "t CO₂e",
       note: estimated ? `${fmtT(entered)} t entered so far, from ${plural(months, "month")} of bills` : `${plural(months, "month")} of data`,
+      panel: null,
     },
-    { label: "Buildings", value: fmt(entries.length), unit: "", note: `${tracked} with ${year} data, ${fmt(area)} m² in total` },
-    { label: "Could save a year", value: fmtCad(savings), unit: "", note: `${plural(saving.length, "action")} that ${saving.length === 1 ? "pays for itself" : "pay for themselves"}` },
-    { label: "Could cut a year", value: fmtT(cut), unit: "t", note: all.total_t ? `${fmt((cut / all.total_t) * 100)}% with paybacks under 10 years` : "Add bills to rank actions" },
+    { label: "Buildings", value: fmt(entries.length), unit: "", note: `${tracked} with ${year} data, ${fmt(area)} m² in total`, panel: null },
+    { label: "Could save a year", value: fmtCad(savings), unit: "", note: `Off your yearly bills, from ${plural(saving.length, "action")}`, panel: saving.length ? "savings" as const : null },
+    {
+      label: "Emissions you could cut a year",
+      value: fmtT(cut),
+      unit: "t CO₂e",
+      note: all.total_t
+        ? `${fmt((cut / all.total_t) * 100)}% of your ${fmtT(all.total_t)} t, from ${plural(cutting.length, "action")} that ${cutting.length === 1 ? "pays" : "pay"} back within ${PAYBACK_LIMIT_YEARS} years`
+        : "Add bills to rank actions",
+      panel: actions.length ? "cuts" as const : null,
+    },
   ];
 
   return (
@@ -141,11 +151,12 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
         {stats.map((s, i) => (
           <StatCell
             key={s.label} n={i + 1} label={s.label} value={s.value} unit={s.unit} note={s.note}
-            toggle={i === 2 && saving.length ? { open: showSavings, onToggle: () => setShowSavings((v) => !v), controls: "savings-breakdown", hint: "See how" } : undefined}
+            toggle={s.panel ? { open: open === s.panel, onToggle: () => setOpen((v) => (v === s.panel ? null : s.panel)), controls: `${s.panel}-breakdown`, hint: "See how" } : undefined}
           />
         ))}
       </StatRow>
-      {showSavings && saving.length > 0 && <SavingsBreakdown actions={saving} total={savings} year={year} />}
+      {open === "savings" && saving.length > 0 && <SavingsBreakdown actions={saving} total={savings} year={year} />}
+      {open === "cuts" && actions.length > 0 && <CutsBreakdown actions={actions} footprint={all.total_t} year={year} />}
       {(estimated || otherYears.length > 0) && (
         <p className="-mt-4 text-sm text-white/45">
           {estimated && "Where a building has only part of a year of hydro or gas bills, its total is scaled to twelve months; each building's page shows how. "}
@@ -196,8 +207,8 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
 
         <Card>
           <CardHeader>
-            <CardTitle>Cheapest cuts across your buildings</CardTitle>
-            <CardDescription>Ranked by dollars per tonne. Negative means it saves money.</CardDescription>
+            <CardTitle>Cheapest ways to cut emissions</CardTitle>
+            <CardDescription>Ranked by what each tonne of CO₂e avoided costs you. A negative price means the action saves money.</CardDescription>
           </CardHeader>
           <CardContent>
             {actions.length ? (
@@ -207,9 +218,9 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
                     <span className="mt-0.5 tabular text-xs text-muted-foreground">{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm leading-snug font-medium">{a.title}</p>
-                      <p className="text-xs text-muted-foreground">{a.building.name}, cuts {fmtT(a.reduction_t_per_year)} t a year</p>
+                      <p className="text-xs text-muted-foreground">{a.building.name}, cuts {fmtT(a.reduction_t_per_year)} t CO₂e a year</p>
                     </div>
-                    <span className={`shrink-0 tabular text-xs ${a.cost_per_tonne_cad < 0 ? "text-moss" : "text-ember"}`}>{fmtCad(a.cost_per_tonne_cad)}/t</span>
+                    <span className={`shrink-0 tabular text-xs ${a.cost_per_tonne_cad < 0 ? "text-moss" : "text-ember"}`}>{fmtCad(a.cost_per_tonne_cad)} a tonne</span>
                   </li>
                 ))}
               </ol>
@@ -248,47 +259,100 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
   );
 }
 
-type Saving = Entry["actions"][number] & { building: Entry["b"] };
+type Ranked = Entry["actions"][number] & { building: Entry["b"] };
+
+const FIGURE = "text-2xl leading-none font-light tracking-[-0.03em] tabular-nums";
+const SMALL = "ml-1.5 text-xs tracking-normal text-white/40";
+const PANEL = "-mt-4 rounded-2xl bg-card p-5 ring-1 ring-white/10 sm:p-6";
+
+/** One action in a breakdown panel: what it is, where, what it costs and its first step, with one figure on the right. */
+function ActionRows({ actions, figure }: { actions: Ranked[]; figure: (a: Ranked) => React.ReactNode }) {
+  return (
+    <ol className="mt-5 divide-y divide-white/10 border-y border-white/10">
+      {actions.map((a, i) => (
+        <li key={`${a.building.id}/${a.id}`} className="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[1fr_auto]">
+          <div className="min-w-0">
+            <p className="font-medium">
+              <span className="mr-2 font-mono text-[11px] font-normal text-white/35">[{String(i + 1).padStart(2, "0")}]</span>
+              {a.title}
+            </p>
+            <p className="mt-1 text-sm text-white/60">
+              At{" "}
+              <Link href={`/b/${a.building.id}`} className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">{a.building.name}</Link>
+              . {a.upfront_cost_cad > 0 ? `About ${fmtCad(a.upfront_cost_cad)} up front` : "No upfront cost"}
+              {a.payback_years != null && a.upfront_cost_cad > 0 ? `, pays back in ${fmt(a.payback_years, 1)} years` : ""}.{" "}
+              {a.annual_savings_cad > 0 ? `Saves ${fmtCad(a.annual_savings_cad)}` : a.annual_savings_cad < 0 ? `Adds ${fmtCad(-a.annual_savings_cad)} to your bills` : "No change to your bills"} and cuts {fmtT(a.reduction_t_per_year)} t CO₂e a year.
+            </p>
+            {a.first_step && <p className="mt-1 text-sm text-white/60"><span className="font-mono text-[11px] text-white/40">First step</span> {a.first_step}</p>}
+          </div>
+          <p className={`${FIGURE} sm:text-right`}>{figure(a)}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Total({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mt-4 flex items-baseline justify-between gap-4 text-sm">
+      <span className="text-white/60">Total</span>
+      <span className={FIGURE}>{children}</span>
+    </p>
+  );
+}
 
 /** Every action behind the "could save a year" figure, biggest saving first, so the rows add up to the headline. */
-function SavingsBreakdown({ actions, total, year }: { actions: Saving[]; total: number; year: number }) {
+function SavingsBreakdown({ actions, total, year }: { actions: Ranked[]; total: number; year: number }) {
   const sorted = [...actions].sort((x, y) => y.annual_savings_cad - x.annual_savings_cad);
   const upfront = sorted.reduce((s, a) => s + a.upfront_cost_cad, 0);
   return (
-    <section id="savings-breakdown" aria-labelledby="savings-title" className="-mt-4 rounded-2xl bg-card p-5 ring-1 ring-white/10 sm:p-6">
+    <section id="savings-breakdown" aria-labelledby="savings-title" className={PANEL}>
       <h2 id="savings-title" className="text-xl font-medium tracking-[-0.02em]">
         How you could save {fmtCad(total)} a year. <span className="text-white/40">{plural(sorted.length, "action")}, biggest first.</span>
       </h2>
       <p className="mt-2 max-w-3xl text-sm text-white/60">
         Each is an estimate from your {year} bills, and together they would cost about {fmtCad(upfront)} up front, before rebates. Open a building for its full plan and sources.
       </p>
-      <ol className="mt-5 divide-y divide-white/10 border-y border-white/10">
-        {sorted.map((a, i) => (
-          <li key={`${a.building.id}/${a.id}`} className="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[1fr_auto]">
-            <div className="min-w-0">
-              <p className="font-medium">
-                <span className="mr-2 font-mono text-[11px] font-normal text-white/35">[{String(i + 1).padStart(2, "0")}]</span>
-                {a.title}
-              </p>
-              <p className="mt-1 text-sm text-white/60">
-                At{" "}
-                <Link href={`/b/${a.building.id}`} className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">{a.building.name}</Link>
-                . {a.upfront_cost_cad > 0 ? `About ${fmtCad(a.upfront_cost_cad)} up front` : "No upfront cost"}
-                {a.payback_years != null && a.upfront_cost_cad > 0 ? `, pays back in ${fmt(a.payback_years, 1)} years` : ""}, cuts {fmtT(a.reduction_t_per_year)} t a year.
-              </p>
-              {a.first_step && <p className="mt-1 text-sm text-white/60"><span className="font-mono text-[11px] text-white/40">First step</span> {a.first_step}</p>}
-            </div>
-            <p className="text-2xl leading-none font-light tracking-[-0.03em] tabular-nums sm:text-right">
-              {fmtCad(a.annual_savings_cad)}
-              <span className="ml-1.5 text-xs tracking-normal text-white/40">a year</span>
-            </p>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-4 flex items-baseline justify-between gap-4 text-sm">
-        <span className="text-white/60">Total</span>
-        <span className="text-2xl leading-none font-light tracking-[-0.03em] tabular-nums">{fmtCad(total)}<span className="ml-1.5 text-xs tracking-normal text-white/40">a year</span></span>
+      <ActionRows actions={sorted} figure={(a) => <>{fmtCad(a.annual_savings_cad)}<span className={SMALL}>a year</span></>} />
+      <Total>{fmtCad(total)}<span className={SMALL}>a year</span></Total>
+    </section>
+  );
+}
+
+/**
+ * Every action behind the "could cut a year" figure, biggest cut first, so the rows add up to the headline.
+ * Actions that take longer than ten years to pay back (or never do) are listed after, outside the total.
+ */
+function CutsBreakdown({ actions, footprint, year }: { actions: Ranked[]; footprint: number; year: number }) {
+  const byCut = (x: Ranked, y: Ranked) => y.reduction_t_per_year - x.reduction_t_per_year;
+  const counted = actions.filter(paysBack).sort(byCut);
+  const rest = actions.filter((a) => !paysBack(a)).sort(byCut);
+  const total = counted.reduce((s, a) => s + a.reduction_t_per_year, 0);
+  const restTotal = rest.reduce((s, a) => s + a.reduction_t_per_year, 0);
+  const figure = (a: Ranked) => <>{fmtT(a.reduction_t_per_year)}<span className={SMALL}>t CO₂e a year</span></>;
+  return (
+    <section id="cuts-breakdown" aria-labelledby="cuts-title" className={PANEL}>
+      <h2 id="cuts-title" className="text-xl font-medium tracking-[-0.02em]">
+        How you could cut {fmtT(total)} tonnes of CO₂e a year. <span className="text-white/40">{plural(counted.length, "action")}, biggest first.</span>
+      </h2>
+      <p className="mt-2 max-w-3xl text-sm text-white/60">
+        Your buildings put out {fmtT(footprint)} tonnes of CO₂e in {year}. These actions would take {fmtT(total)} tonnes off that every year
+        {footprint > 0 ? `, which is ${fmt((total / footprint) * 100)}%` : ""}. We only count actions whose bill savings repay their upfront cost within {PAYBACK_LIMIT_YEARS} years.
+        Each action is added up on its own, so two that work on the same fuel will cut a little less together.
       </p>
+      {counted.length ? <ActionRows actions={counted} figure={figure} /> : <p className="mt-4 text-sm text-white/60">No action pays back within {PAYBACK_LIMIT_YEARS} years yet.</p>}
+      <Total>{fmtT(total)}<span className={SMALL}>t CO₂e a year</span></Total>
+      {rest.length > 0 && (
+        <>
+          <h3 className="mt-8 font-sans text-base font-medium tracking-normal">
+            Not counted: {plural(rest.length, "action")} that would cut {fmtT(restTotal)} more tonnes
+          </h3>
+          <p className="mt-1 max-w-3xl text-sm text-white/60">
+            These lower emissions too, but take longer than {PAYBACK_LIMIT_YEARS} years to pay back, or never do, so they are left out of the headline.
+          </p>
+          <ActionRows actions={rest} figure={figure} />
+        </>
+      )}
     </section>
   );
 }

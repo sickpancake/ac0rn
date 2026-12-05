@@ -152,9 +152,10 @@ type Projection = {
 ## Map tiles (`feat/data` makes, `feat/web-map` reads)
 
 - File: `web/public/data/oakville.pmtiles` (vector, made with tippecanoe, under 25 MB).
-- Layer `buildings` (zoom 13-16, overzoomed above): one feature per building.
+- Layer `buildings` (zoom 13–16, overzoomed above): detailed footprints.
   - `id` (string, Town of Oakville id), `area_m2` (footprint), `floors` (int), `h` (metres, for extrusion), `h_src` (`"osm"`, `"overture"` or `"default"`), `use` (business type guess or `"unknown"`), `co2_t` (estimated tonnes CO2e per year), `kg_m2` (estimated intensity).
-- Layer `grid` (zoom 9-13): about 250 m cells with `co2_t` (sum) and `n` (building count). Shown when zoomed out, so weak laptops never draw 71k extrusions at once.
+- Layer `grid` (zoom 9-13): about 250 m cells with `co2_t` (sum) and `n` (building count). Used by the existing application map at wide zooms.
+- Standalone archive: `web/public/data/oakville-wide.pmtiles`, with simplified `buildings` footprints of at least 200 m² at zooms 11–12. Only the standalone preview uses this archive.
 - Attribution to show on the map: "Buildings © Town of Oakville (Open Government Licence)", "© OpenStreetMap contributors", "© OpenMapTiles", plus Overture if used.
 
 ## Map component (`feat/web-map` makes, `feat/web-app` uses)

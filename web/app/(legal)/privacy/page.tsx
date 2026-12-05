@@ -78,8 +78,8 @@ export default function Privacy() {
           ]}
         />
         <p>
-          All of these are strictly necessary. We use no advertising, analytics or tracking cookies, so there is no cookie
-          banner to click.
+          All of these are strictly necessary. We use no advertising, analytics or tracking cookies, so the cookie notice
+          is only a reminder: there is nothing to accept or decline.
         </p>
       </Section>
 

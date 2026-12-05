@@ -145,3 +145,34 @@
   }
   .tabular { font-variant-numeric: tabular-nums; }
 }
+
+/* Black pages paint the body black too, so pulling past the top or bottom shows black, not paper. */
+body:has(.page-black) {
+  background: #000;
+  color-scheme: dark;
+}
+
+/* Splash: buttons and copy rise in after the word. */
+.splash-rise {
+  animation: splash-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes splash-rise {
+  from { opacity: 0; transform: translateY(12px); filter: blur(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-rise { animation: none; }
+}
+
+/* Landing timeline: the line draws itself as it scrolls into view, where supported. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .timeline-draw {
+      animation: timeline-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+  }
+}
+@keyframes timeline-draw {
+  from { clip-path: inset(0 100% 100% 0); }
+}

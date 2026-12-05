@@ -4,7 +4,7 @@ import { button, Corners, LandingSections } from "@/components/landing/landing-s
 import { RevealText } from "@/components/landing/reveal-text";
 import { ScrollRuler } from "@/components/landing/scroll-ruler";
 import { FluidType } from "@/components/ui/fluid-type";
-import { APP_SIGN_IN_URL, APP_URL } from "@/lib/app-url";
+import { APP_SIGN_IN_URL } from "@/lib/app-url";
 
 // Monochrome glass to match the site: steel greys (cool) and silver to white (warm).
 const COLORS = ["#1b2129", "#aeb8c4", "#2b2b2b", "#ffffff"];
@@ -52,7 +52,7 @@ export default function Splash() {
         </div>
 
         <div className="splash-rise mt-6 flex flex-wrap justify-center gap-3 [animation-delay:0.6s]">
-          <a href={`${APP_URL}/onboarding`} className={`${button} bg-white text-black hover:bg-white/85`}>
+          <a href="/onboarding" className={`${button} bg-white text-black hover:bg-white/85`}>
             Get started
           </a>
           <a

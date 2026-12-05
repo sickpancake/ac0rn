@@ -107,40 +107,58 @@ export function Callout({ children }: { children: ReactNode }) {
   );
 }
 
-/** Small text table that wraps on phones instead of scrolling the page sideways. */
+/** Responsive data table: stacked cards on narrow screens, full table from md up. */
 export function InfoTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="my-5 overflow-hidden rounded-lg border border-white/10 bg-white/[0.02]">
-      <Table className="text-sm">
-        <TableHeader>
-          <TableRow className="border-white/10 hover:bg-transparent">
-            {head.map((h) => (
-              <TableHead
-                key={h}
-                className="px-4 py-3 text-xs font-medium whitespace-normal align-bottom text-white/55"
-              >
-                {h}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((r, i) => (
-            <TableRow key={i} className="border-white/10 hover:bg-white/[0.02]">
-              {r.map((c, j) => (
-                <TableCell
-                  key={j}
-                  className={`px-4 py-3 leading-relaxed whitespace-normal align-top ${
-                    j === 0 ? "font-medium text-white" : "text-white/75"
-                  }`}
+    <div className="my-5">
+      <div className="space-y-3 md:hidden">
+        {rows.map((r, i) => (
+          <div key={i} className="rounded-lg border border-white/10 bg-white/[0.02] p-4 text-sm">
+            <div className="font-medium text-white">{r[0]}</div>
+            <dl className="mt-3 space-y-2.5 border-t border-white/10 pt-3">
+              {r.slice(1).map((c, j) => (
+                <div key={j} className="space-y-0.5">
+                  <dt className="font-mono text-[11px] uppercase tracking-wider text-white/45">{head[j + 1]}</dt>
+                  <dd className="leading-relaxed text-white/75">{c}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden overflow-hidden rounded-lg border border-white/10 bg-white/[0.02] md:block">
+        <Table className="text-sm">
+          <TableHeader>
+            <TableRow className="border-white/10 hover:bg-transparent">
+              {head.map((h) => (
+                <TableHead
+                  key={h}
+                  className="px-4 py-3 text-xs font-medium whitespace-normal align-bottom text-white/55"
                 >
-                  {c}
-                </TableCell>
+                  {h}
+                </TableHead>
               ))}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r, i) => (
+              <TableRow key={i} className="border-white/10 hover:bg-white/[0.02]">
+                {r.map((c, j) => (
+                  <TableCell
+                    key={j}
+                    className={`px-4 py-3 leading-relaxed whitespace-normal align-top ${
+                      j === 0 ? "font-medium text-white" : "text-white/75"
+                    }`}
+                  >
+                    {c}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }

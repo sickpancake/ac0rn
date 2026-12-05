@@ -4,7 +4,8 @@ import { button, Corners, LandingSections } from "@/components/landing/landing-s
 import { RevealText } from "@/components/landing/reveal-text";
 import { ScrollRuler } from "@/components/landing/scroll-ruler";
 import { FluidType } from "@/components/ui/fluid-type";
-import { APP_SIGN_IN_URL } from "@/lib/app-url";
+import { APP_HOME, APP_SIGN_IN_URL } from "@/lib/app-url";
+import { clerkEnabled, usingMock } from "@/lib/api";
 
 // Monochrome glass to match the site: steel greys (cool) and silver to white (warm).
 const COLORS = ["#1b2129", "#aeb8c4", "#2b2b2b", "#ffffff"];
@@ -13,6 +14,7 @@ const MARK = { paths: [ACORN.cap, ACORN.nut] };
 const meta = "absolute font-mono text-[11px] leading-relaxed text-white/40 tabular-nums";
 
 export default function Splash() {
+  const startLabel = clerkEnabled ? "Sign in to get started" : "Get started";
   return (
     <main className="page-black flex-1 bg-black font-[family-name:var(--font-host-grotesk)] text-white">
       <ScrollRuler />
@@ -53,15 +55,20 @@ export default function Splash() {
 
         <div className="splash-rise mt-6 flex flex-wrap justify-center gap-3 [animation-delay:0.6s]">
           <a href="/onboarding" className={`${button} bg-white text-black hover:bg-white/85`}>
-            Get started
+            {startLabel}
           </a>
-          <a
-            href={APP_SIGN_IN_URL}
-            className={`${button} border border-white/25 text-white backdrop-blur-sm hover:border-white/60`}
-          >
-            Sign in
-          </a>
+          {(clerkEnabled || usingMock) && (
+            <a
+              href={clerkEnabled ? APP_SIGN_IN_URL : APP_HOME}
+              className={`${button} border border-white/25 text-white backdrop-blur-sm hover:border-white/60`}
+            >
+              {clerkEnabled ? "Sign in to dashboard" : "Explore demo"}
+            </a>
+          )}
         </div>
+        {usingMock && (
+          <p className="mt-3 text-center text-sm text-white/70">Demo entries stay in this browser.</p>
+        )}
 
         <RevealText
           as="p"
@@ -73,7 +80,7 @@ export default function Splash() {
           ]}
         />
       </section>
-      <LandingSections />
+      <LandingSections startLabel={startLabel} />
     </main>
   );
 }

@@ -97,7 +97,7 @@ function Cell({ className = "", children }: { className?: string; children: Reac
   );
 }
 
-export function LandingSections() {
+export function LandingSections({ startLabel }: { startLabel: string }) {
   return (
     // The app styles h1–h3 in Fraunces; the landing stays in the hero's Host Grotesk.
     <div className="[&_:is(h2,h3)]:[font-family:inherit]">
@@ -259,7 +259,7 @@ export function LandingSections() {
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <a href="/onboarding" className={`${button} bg-white text-black hover:bg-white/85`}>
-            Get started
+            {startLabel}
           </a>
           <a
             href="/methodology"

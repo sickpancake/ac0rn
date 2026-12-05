@@ -18,7 +18,9 @@ import type {
 import { mockApi } from "./mock";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") ?? "";
-export const clerkEnabled = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+export const clerkEnabled = !!clerkKey;
+export const clerkDevelopment = clerkKey?.startsWith("pk_test_") ?? false;
 export const usingMock = !clerkEnabled && !API_URL;
 
 export class ApiError extends Error {

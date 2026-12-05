@@ -43,11 +43,15 @@ test("signed-in saves reach the API or fail without touching browser storage", a
   const local = await demo.api.createBusiness(building);
   assert.equal(writes.mock.callCount(), 1);
 
-  process.env[clerkEnv] = "test-key";
+  process.env[clerkEnv] = "pk_test_fixture";
   const missingUrl = await import("./api.ts?missing-url");
+  assert.equal(missingUrl.clerkDevelopment, true);
+  assert.equal(missingUrl.usingMock, false);
   await assert.rejects(missingUrl.api.createBusiness(building), { status: 503 });
   process.env[apiEnv] = "https://api.example/";
+  process.env[clerkEnv] = "pk_live_fixture";
   const account = await import("./api.ts?account");
+  assert.equal(account.clerkDevelopment, false);
   await assert.rejects(account.api.businesses(), { status: 401 });
   assert.equal(fetch.mock.callCount(), 0);
 

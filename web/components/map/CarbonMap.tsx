@@ -234,7 +234,7 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
         </div>
         {data?.sample && <p className={styles.sample}>Sample data</p>}
       </aside>}
-      {data?.debug && <pre ref={debugText} className="pointer-events-none absolute right-3 top-16 rounded bg-slate-900/90 p-2 text-xs text-white" />}
+      {data?.debug && <pre ref={debugText} className="pointer-events-none absolute right-3 top-16 rounded bg-black/90 p-2 text-xs text-white" />}
     </MapViewport>
   );
 }

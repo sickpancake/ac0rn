@@ -1,11 +1,12 @@
 @layer components {
   .viewport {
-    --map-ground: #101012;
-    --map-surface: #1b1b1e;
-    --map-border: #424246;
-    --map-text: #f5f2ef;
-    --map-muted: #c4bdb8;
-    --map-accent: #ff9b72;
+    --map-ground: #101010;
+    --map-solid-surface: #222;
+    --map-surface: var(--map-solid-surface);
+    --map-backdrop: none;
+    --map-border: #505050;
+    --map-text: #f5f5f5;
+    --map-muted: #c8c8c8;
     position: relative;
     isolation: isolate;
     container-type: inline-size;
@@ -33,7 +34,23 @@
   color: var(--map-text);
   border: 1px solid var(--map-border);
   border-radius: 12px;
-  box-shadow: none;
+  -webkit-backdrop-filter: var(--map-backdrop);
+  backdrop-filter: var(--map-backdrop);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .viewport {
+    --map-surface: linear-gradient(145deg, rgb(255 255 255 / 0.13), transparent 55%), rgb(16 16 16 / 0.76);
+    --map-backdrop: blur(12px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .viewport {
+    --map-surface: var(--map-solid-surface);
+    --map-backdrop: none;
+  }
 }
 
 .status {
@@ -68,8 +85,9 @@
 }
 
 .mode button[aria-pressed="true"] {
-  background: #3e2b25;
-  color: var(--map-accent);
+  background: rgb(255 255 255 / 0.16);
+  color: white;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
 }
 
 .mode button:disabled {
@@ -128,6 +146,8 @@
 .viewport :global(.maplibregl-ctrl.maplibregl-ctrl-attrib) {
   background: var(--map-surface);
   color: var(--map-muted);
+  -webkit-backdrop-filter: var(--map-backdrop);
+  backdrop-filter: var(--map-backdrop);
 }
 
 .viewport :global(.maplibregl-ctrl-attrib a) {
@@ -144,7 +164,7 @@
 
 .viewport :global(.maplibregl-canvas:focus-visible),
 .viewport button:focus-visible {
-  outline: 2px solid var(--map-accent);
+  outline: 2px solid white;
   outline-offset: -3px;
 }
 

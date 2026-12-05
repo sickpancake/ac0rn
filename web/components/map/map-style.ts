@@ -12,7 +12,7 @@ export const EXTRUSIONS = "oakville-extrusions";
 export const FOOTPRINTS = "oakville-footprints";
 
 export const BUILDING_SCALE = [0, 10, 30, 100, 300];
-export const COLORS = ["#655f62", "#976c5d", "#bf7956", "#e39467", "#ffc89b"];
+export const COLORS = ["#505050", "#707070", "#929292", "#b7b7b7", "#dddddd"];
 export const OUTSIDE_OAKVILLE = "outside-oakville";
 export const TOWN_ZOOM = 11;
 const [west, south, east, north] = boundary.bounds;
@@ -29,7 +29,7 @@ function footprintOpacity(fullZoomOpacity: number): ExpressionSpecification {
 
 export const ANGLED_FOOTPRINT_OPACITY = footprintOpacity(0);
 export const FLAT_FOOTPRINT_OPACITY = footprintOpacity(1);
-const SELECTED = "#fff4dc";
+const SELECTED = "#ffffff";
 const ANNUAL: ExpressionSpecification = ["number", ["get", "co2_t"], 0];
 
 const buildingColor: ExpressionSpecification = [
@@ -61,12 +61,12 @@ const boundaryLayers: LayerSpecification[] = [
   {
     id: OUTSIDE_OAKVILLE, type: "fill", source: BOUNDARY,
     filter: ["==", ["get", "area"], "outside"],
-    paint: { "fill-color": "#09090a" },
+    paint: { "fill-color": "#080808" },
   },
   {
     id: "town-outline", type: "line", source: BOUNDARY,
     filter: ["==", ["get", "area"], "town"],
-    paint: { "line-color": "#756558", "line-width": 1.25 },
+    paint: { "line-color": "#626262", "line-width": 1.25 },
   },
 ];
 
@@ -77,14 +77,14 @@ const basemapAttribution = [
 ].join(" | ");
 const BASE = "openmaptiles";
 const baseAreas: LayerSpecification[] = [
-  { id: "land", type: "background", paint: { "background-color": "#101012" } },
+  { id: "land", type: "background", paint: { "background-color": "#101010" } },
   {
     id: "woodland", type: "fill", source: BASE, "source-layer": "landcover", minzoom: 14,
     filter: ["==", ["get", "class"], "wood"],
-    paint: { "fill-color": "#1d2821", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15.5, 0.85] },
+    paint: { "fill-color": "#181818", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15.5, 0.85] },
   },
-  { id: "parks", type: "fill", source: BASE, "source-layer": "park", paint: { "fill-color": "#1c2821" } },
-  { id: "water", type: "fill", source: BASE, "source-layer": "water", paint: { "fill-color": "#21303e" } },
+  { id: "parks", type: "fill", source: BASE, "source-layer": "park", paint: { "fill-color": "#1c1c1c" } },
+  { id: "water", type: "fill", source: BASE, "source-layer": "water", paint: { "fill-color": "#272727" } },
 ];
 const roads: LayerSpecification = {
   id: "roads", type: "line", source: BASE, "source-layer": "transportation",
@@ -92,7 +92,7 @@ const roads: LayerSpecification = {
     ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service"], true, false]],
   layout: { "line-cap": "round", "line-join": "round" },
   paint: {
-    "line-color": ["match", ["get", "class"], ["motorway", "trunk", "primary"], "#666166", "#464347"],
+    "line-color": ["match", ["get", "class"], ["motorway", "trunk", "primary"], "#5d5d5d", "#3b3b3b"],
     "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 9, 0.5, 15, 2, 19, 10],
     "line-opacity": ["interpolate", ["linear"], ["zoom"], 10,
       ["match", ["get", "class"], ["minor", "service"], 0.15, 1], 14, 1],
@@ -105,7 +105,7 @@ const closeDetails: LayerSpecification[] = [
       ["match", ["get", "class"], ["river", "stream", "canal"], true, false]],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": ["match", ["get", "class"], "river", "#4b6b80", "#395264"],
+      "line-color": ["match", ["get", "class"], "river", "#525252", "#424242"],
       "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 17, 2.2],
     },
   },
@@ -115,7 +115,7 @@ const closeDetails: LayerSpecification[] = [
       ["match", ["get", "class"], ["path", "pedestrian"], true, false]],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": "#788377",
+      "line-color": "#707070",
       "line-dasharray": [1, 2],
       "line-width": ["interpolate", ["linear"], ["zoom"], 14.5, 0.8, 18, 1.8],
       "line-opacity": ["interpolate", ["linear"], ["zoom"], 14.5, 0, 15.5, 0.78],
@@ -127,21 +127,21 @@ const oakville: ExpressionSpecification = ["==", name, "Oakville"];
 const parkNames: LayerSpecification = {
   id: "park-names", type: "symbol", source: BASE, "source-layer": "park", minzoom: 15,
   layout: { "text-field": name, "text-font": ["Noto Sans Regular"], "text-size": 11, "text-max-width": 10 },
-  paint: { "text-color": "#abbca8", "text-halo-color": "#151c18", "text-halo-width": 1.4 },
+  paint: { "text-color": "#b1b1b1", "text-halo-color": "#141414", "text-halo-width": 1.4 },
 };
 const labels: LayerSpecification[] = [
   {
     id: "lake-names", type: "symbol", source: BASE, "source-layer": "water_name", minzoom: 9,
     filter: ["all", ["==", ["geometry-type"], "Point"], ["within", town]],
     layout: { "text-field": name, "text-font": ["Noto Sans Regular"], "text-size": 13, "text-letter-spacing": 0.09 },
-    paint: { "text-color": "#9eb9ce", "text-halo-color": "#21303e", "text-halo-width": 1.5 },
+    paint: { "text-color": "#c0c0c0", "text-halo-color": "#272727", "text-halo-width": 1.5 },
   },
   {
     id: "street-names", type: "symbol", source: BASE, "source-layer": "transportation_name", minzoom: 14,
     filter: ["all", ["within", town],
       ["match", ["get", "class"], ["primary", "secondary", "tertiary", "minor"], true, false]],
     layout: { "symbol-placement": "line", "text-field": name, "text-font": ["Noto Sans Regular"], "text-size": 11 },
-    paint: { "text-color": "#cec7c5", "text-halo-color": "#101012", "text-halo-width": 1.5 },
+    paint: { "text-color": "#cecece", "text-halo-color": "#101010", "text-halo-width": 1.5 },
   },
   {
     id: "place-names", type: "symbol", source: BASE, "source-layer": "place",
@@ -152,7 +152,7 @@ const labels: LayerSpecification[] = [
       "text-size": ["case", oakville, 17, 13],
       "symbol-sort-key": ["case", oakville, 0, 1],
     },
-    paint: { "text-color": ["case", oakville, "#ffd3b5", "#f4f0ec"], "text-halo-color": "#101012", "text-halo-width": 1.5 },
+    paint: { "text-color": ["case", oakville, "#f4f4f4", "#cccccc"], "text-halo-color": "#101010", "text-halo-width": 1.5 },
   },
 ];
 const buildingAttribution = '<a href="https://www.oakville.ca/town-hall/open-data/">Buildings © Town of Oakville (Open Government Licence)</a>';
@@ -195,7 +195,7 @@ export function carbonStyle(
       paint: {
         "fill-color": buildingColor,
         "fill-opacity": ANGLED_FOOTPRINT_OPACITY,
-        "fill-outline-color": ["interpolate", ["linear"], ["zoom"], 14, "transparent", 16.5, "#171315"],
+        "fill-outline-color": ["interpolate", ["linear"], ["zoom"], 14, "transparent", 16.5, "#151515"],
       },
     },
     {

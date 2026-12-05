@@ -78,6 +78,11 @@ const basemapAttribution = [
 const BASE = "openmaptiles";
 const baseAreas: LayerSpecification[] = [
   { id: "land", type: "background", paint: { "background-color": "#101012" } },
+  {
+    id: "woodland", type: "fill", source: BASE, "source-layer": "landcover", minzoom: 14,
+    filter: ["==", ["get", "class"], "wood"],
+    paint: { "fill-color": "#1d2821", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15.5, 0.85] },
+  },
   { id: "parks", type: "fill", source: BASE, "source-layer": "park", paint: { "fill-color": "#1c2821" } },
   { id: "water", type: "fill", source: BASE, "source-layer": "water", paint: { "fill-color": "#21303e" } },
 ];
@@ -93,8 +98,37 @@ const roads: LayerSpecification = {
       ["match", ["get", "class"], ["minor", "service"], 0.15, 1], 14, 1],
   },
 };
+const closeDetails: LayerSpecification[] = [
+  {
+    id: "waterways", type: "line", source: BASE, "source-layer": "waterway", minzoom: 14,
+    filter: ["all", ["!=", ["get", "brunnel"], "tunnel"],
+      ["match", ["get", "class"], ["river", "stream", "canal"], true, false]],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": ["match", ["get", "class"], "river", "#4b6b80", "#395264"],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 17, 2.2],
+    },
+  },
+  {
+    id: "paths", type: "line", source: BASE, "source-layer": "transportation", minzoom: 14.5,
+    filter: ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "brunnel"], "tunnel"],
+      ["match", ["get", "class"], ["path", "pedestrian"], true, false]],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#788377",
+      "line-dasharray": [1, 2],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 14.5, 0.8, 18, 1.8],
+      "line-opacity": ["interpolate", ["linear"], ["zoom"], 14.5, 0, 15.5, 0.78],
+    },
+  },
+];
 const name: ExpressionSpecification = ["coalesce", ["get", "name_en"], ["get", "name"]];
 const oakville: ExpressionSpecification = ["==", name, "Oakville"];
+const parkNames: LayerSpecification = {
+  id: "park-names", type: "symbol", source: BASE, "source-layer": "park", minzoom: 15,
+  layout: { "text-field": name, "text-font": ["Noto Sans Regular"], "text-size": 11, "text-max-width": 10 },
+  paint: { "text-color": "#abbca8", "text-halo-color": "#151c18", "text-halo-width": 1.4 },
+};
 const labels: LayerSpecification[] = [
   {
     id: "lake-names", type: "symbol", source: BASE, "source-layer": "water_name", minzoom: 9,
@@ -158,7 +192,11 @@ export function carbonStyle(
     {
       id: FOOTPRINTS, type: "fill", source: BUILDINGS, "source-layer": "buildings",
       minzoom: minZoom,
-      paint: { "fill-color": buildingColor, "fill-opacity": ANGLED_FOOTPRINT_OPACITY },
+      paint: {
+        "fill-color": buildingColor,
+        "fill-opacity": ANGLED_FOOTPRINT_OPACITY,
+        "fill-outline-color": ["interpolate", ["linear"], ["zoom"], 14, "transparent", 16.5, "#171315"],
+      },
     },
     {
       id: EXTRUSIONS, type: "fill-extrusion", source: BUILDINGS, "source-layer": "buildings",
@@ -187,6 +225,6 @@ export function carbonStyle(
       },
       [BUILDINGS]: { type: "vector", tiles, bounds, minzoom: minZoom, maxzoom: 16, promoteId: "id", attribution: credits.join(" | ") },
     },
-    layers: [...baseAreas, roads, ...buildings, ...boundaryLayers, ...labels],
+    layers: [...baseAreas, ...closeDetails, roads, ...buildings, parkNames, ...boundaryLayers, ...labels],
   };
 }

@@ -177,6 +177,25 @@ type CarbonMapProps = {
 
 RLS is on for every table. Only `emission_factors` and `benchmarks` get `grant select ... to anon` plus a select policy. Python connects with `DATABASE_URL` (direct Postgres). With no `DATABASE_URL`, Python uses SQLite at `api/ac0rn.db` (demo mode).
 
+## Engine functions (`feat/engine` makes, `feat/api` calls)
+
+All in `api/app/engine/`, importable as `from app.engine import ...`. Inputs and outputs are plain dicts and lists shaped like the JSON above, so the API can return them as they are.
+
+```python
+def detect_mode(floor_area_m2: float, business_type: str) -> str: ...            # "small_business" | "large_property"
+def scope_of(category: str) -> int: ...                                         # 1 | 2 | 3, raises ValueError if unknown
+def emissions_kg(activity: dict) -> float: ...                                  # ActivityInput -> kg CO2e; raises ValueError on bad unit/category
+def parse_csv(content: bytes) -> tuple[list[dict], list[dict]]: ...             # (ActivityInput rows, [{row, message}])
+def footprint(activities: list[dict], year: int, floor_area_m2: float | None) -> dict: ...   # -> Footprint
+def rank_actions(fp: dict, business: dict) -> list[dict]: ...                   # -> Action[] sorted by cost_per_tonne_cad
+def benchmark(fp: dict, business: dict) -> dict: ...                            # -> Benchmark
+def projection(fp: dict, actions: list[dict]) -> dict: ...                      # -> Projection
+def factors() -> list[dict]: ...                                                # factors.json + spend_factors.json rows
+def benchmarks() -> list[dict]: ...                                             # benchmarks.json rows
+```
+
+`activities` passed to `footprint` are `Activity` dicts (with `scope` and `kg_co2e` already set by the API using `scope_of` and `emissions_kg`).
+
 ## Engine data files (`feat/engine` makes)
 
 - `api/app/engine/data/factors.json`: `[{category, subcategory|null, unit, kg_co2e_per_unit, scope, source, source_url, year}]`

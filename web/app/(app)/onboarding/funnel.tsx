@@ -488,9 +488,11 @@ function DoneStep({ id }: { id: string }) {
   const router = useRouter();
   const d = useLoad(async () => {
     const [b, acts] = await Promise.all([api.business(id), api.activities(id)]);
-    if (!acts.length) return { b, acts, fp: null };
+    if (!acts.length) return { b, acts, fp: null, full: null };
     const year = Math.max(...acts.map((a) => Number(a.period_start.slice(0, 4))));
-    return { b, acts, fp: await api.footprint(id, year) };
+    // The full-year estimate is a bonus line here, so a failure to get it never blocks the real number.
+    const [fp, full] = await Promise.all([api.footprint(id, year), api.footprint(id, year, true).catch(() => null)]);
+    return { b, acts, fp, full };
   }, id);
   // Nothing to show without a bill: this step only makes sense after step 3.
   const empty = !!d.data && !d.data.fp;
@@ -500,14 +502,14 @@ function DoneStep({ id }: { id: string }) {
 
   if (d.error) return <ShellError error={d.error} onRetry={d.reload} />;
   if (!d.data?.fp) return <ShellLoading />;
-  const { b, acts, fp } = d.data;
+  const { b, acts, fp, full } = d.data;
   const rows = acts.filter((a) => a.period_start.startsWith(String(fp.year))).length;
   const onMap = b.building_id != null && b.lng != null && b.lat != null;
 
   return (
     <Shell
       title="Your first number"
-      lead={<>This is what {b.name} has entered so far. Twelve months of bills turns it into a full-year footprint, a peer comparison and a ranked action plan.</>}
+      lead={<>This is what {b.name} has entered so far. Your dashboard scales it to a full year to rank the cuts worth making, and every bill you add makes that estimate more real.</>}
       aside={<BusinessSummary b={b} />}
     >
       <Card>
@@ -520,6 +522,11 @@ function DoneStep({ id }: { id: string }) {
           <p className="tabular text-5xl font-semibold tracking-tight">
             {fmtT(fp.total_t)} <span className="text-base font-normal text-muted-foreground">t CO₂e</span>
           </p>
+          {full?.estimate && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Over a full year that is about <span className="tabular text-foreground">{fmtT(full.total_t)} t</span>. This is an estimate: electricity is spread evenly and gas follows Toronto&apos;s heating season.
+            </p>
+          )}
           {fp.factors_used.length > 0 && (
             <ul className="mt-4 space-y-1 text-xs text-muted-foreground">
               {fp.factors_used.map((f) => (

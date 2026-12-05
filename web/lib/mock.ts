@@ -17,6 +17,7 @@ import type {
   SpendFactor,
 } from "./contracts";
 import { CATEGORIES, EWRB_M2 } from "./categories";
+import { HDD_SOURCE, SEASONAL, coveredShare } from "./insights";
 import type { Api } from "./api";
 
 const ECCC = "ECCC Emission Factors and Reference Values v4.0";
@@ -207,7 +208,7 @@ function parseCsv(text: string): { rows: ActivityInput[]; errors: ImportResult["
   return { rows, errors };
 }
 
-function computeFootprint(b: Business, acts: Activity[], year: number): Footprint {
+function computeFootprint(b: Business, acts: Activity[], year: number, fullYear = false): Footprint {
   const inYear = acts.filter((a) => a.period_start.startsWith(String(year)));
   const by_scope = { "1": 0, "2": 0, "3": 0 };
   const cat = new Map<Category, number>();
@@ -215,7 +216,6 @@ function computeFootprint(b: Business, acts: Activity[], year: number): Footprin
   const used = new Map<Category, Footprint["factors_used"][number]>();
   for (const a of inYear) {
     const t = a.kg_co2e / 1000;
-    by_scope[String(a.scope) as "1"] += t;
     cat.set(a.category, (cat.get(a.category) ?? 0) + t);
     month.set(a.period_start.slice(0, 7), (month.get(a.period_start.slice(0, 7)) ?? 0) + t);
     if (!used.has(a.category)) {
@@ -223,6 +223,21 @@ function computeFootprint(b: Business, acts: Activity[], year: number): Footprin
       used.set(a.category, { category: a.category, factor: fac.kg, unit: `kg CO2e/${fac.unit}`, source: fac.source, year: fac.year });
     }
   }
+  // Full-year estimate, the same rule as the engine: part-year hydro and gas are scaled up, everything else stays as entered.
+  let estimate: Footprint["estimate"] = null;
+  if (fullYear) {
+    const entered_t = [...cat.values()].reduce((sum, t) => sum + t, 0);
+    const scaled: NonNullable<Footprint["estimate"]>["scaled"] = [];
+    for (const [category, t] of cat) {
+      const cover = coveredShare(category, inYear.filter((a) => a.category === category), year);
+      if (!cover || cover.share <= 0 || cover.share >= 0.999) continue;
+      cat.set(category, t / cover.share);
+      scaled.push({ category, days: cover.days, entered_t: t, t: t / cover.share });
+    }
+    if (scaled.length)
+      estimate = { entered_t, scaled: scaled.sort((a, z) => z.t - a.t), sources: [HDD_SOURCE, ...scaled.map((r) => SEASONAL[r.category].source)] };
+  }
+  for (const [category, t] of cat) by_scope[String(CATEGORIES[category].scope) as "1"] += t;
   const total_t = by_scope["1"] + by_scope["2"] + by_scope["3"];
   return {
     year,
@@ -232,6 +247,7 @@ function computeFootprint(b: Business, acts: Activity[], year: number): Footprin
     by_month: [...month].sort().map(([m, t]) => ({ month: m, t })),
     intensity_kg_m2: b.floor_area_m2 > 0 ? ((by_scope["1"] + by_scope["2"]) * 1000) / b.floor_area_m2 : null,
     factors_used: [...used.values()],
+    estimate,
   };
 }
 
@@ -241,30 +257,44 @@ const ENB = { name: "Enbridge Gas business incentives", url: "https://www.enbrid
 const CGB = { name: "Canada Greener Affordable Housing / CIB retrofits", url: "https://cib-bic.ca/en/sectors/green-infrastructure/" };
 
 function computeActions(b: Business, fp: Footprint, acts: Activity[]): Action[] {
+  // Quantities follow the footprint: where a part-year bill was scaled to a full year, so are its kWh and m3.
+  const scale = (c: Category) => {
+    const r = fp.estimate?.scaled.find((x) => x.category === c);
+    return r && r.entered_t > 0 ? r.t / r.entered_t : 1;
+  };
   const qty = (c: Category) =>
-    acts.filter((a) => a.category === c && a.period_start.startsWith(String(fp.year))).reduce((s, a) => s + a.quantity, 0);
+    acts.filter((a) => a.category === c && a.period_start.startsWith(String(fp.year))).reduce((s, a) => s + a.quantity, 0) * scale(c);
   const t = (c: Category) => fp.by_category.find((x) => x.category === c)?.t ?? 0;
   const area = b.floor_area_m2;
   const gasHeatPumpElecKwh = qty("natural_gas") * 0.6 * 10.4 * 0.9 / 3; // m3 -> kWh heat -> COP 3
   const lib = [
     { id: "led", title: "LED lighting retrofit", scope: 2 as const, red: t("electricity") * 0.15, up: 12 * area, sav: qty("electricity") * 0.15 * PRICE.electricity, life: 12, inc: [SOE],
-      description: "Swap fluorescent and halogen fixtures for LEDs with occupancy sensors. Cuts lighting load by about half." },
+      description: "Swap fluorescent and halogen fixtures for LEDs with occupancy sensors. Cuts lighting load by about half.",
+      first: "Count your light fixtures, then ask a lighting distributor for an LED quote with the Save on Energy instant discount applied." },
     { id: "controls", title: "Smart thermostats and heating schedules", scope: 1 as const, red: t("natural_gas") * 0.1, up: 600 + 1.5 * area, sav: qty("natural_gas") * 0.1 * PRICE.natural_gas, life: 10, inc: [ENB],
-      description: "Set back heating at night and on weekends. Usually pays back in a year or two." },
+      description: "Set back heating at night and on weekends. Usually pays back in a year or two.",
+      first: "Write down the hours you are open, then set the thermostat to drop back two hours after closing and on closed days." },
     { id: "envelope", title: "Air sealing and insulation", scope: 1 as const, red: t("natural_gas") * 0.15, up: 25 * area, sav: qty("natural_gas") * 0.15 * PRICE.natural_gas, life: 25, inc: [ENB],
-      description: "Seal doors, windows and roof penetrations; top up roof insulation." },
+      description: "Seal doors, windows and roof penetrations; top up roof insulation.",
+      first: "On a windy day, walk the doors, windows and loading bay with the back of your hand and list every draft you feel." },
     { id: "heatpump", title: "Heat pump for space heating", scope: 1 as const, red: t("natural_gas") * 0.6 - (gasHeatPumpElecKwh * 0.038) / 1000, up: 140 * area, sav: qty("natural_gas") * 0.6 * PRICE.natural_gas - gasHeatPumpElecKwh * PRICE.electricity, life: 18, inc: [ENB, CGB],
-      description: "Replace most gas heating with an air-source heat pump. Ontario's low-carbon grid makes this the biggest cut." },
+      description: "Replace most gas heating with an air-source heat pump. Ontario's low-carbon grid makes this the biggest cut.",
+      first: "Find the age and size of your furnace or rooftop unit on its nameplate, then ask two HVAC contractors for a heat pump quote." },
     { id: "refrigerant", title: "Fix refrigerant leaks", scope: 1 as const, red: t("refrigerant") * 0.7, up: 1500, sav: 400, life: 5, inc: [],
-      description: "Leak-check walk-ins and rooftop units twice a year; switch to a low-GWP gas at the next replacement." },
+      description: "Leak-check walk-ins and rooftop units twice a year; switch to a low-GWP gas at the next replacement.",
+      first: "Book a leak check with your refrigeration contractor and ask for the kilograms topped up at each visit in writing." },
     { id: "ev", title: "Switch fleet vehicles to EVs", scope: 1 as const, red: t("gasoline") * 0.85, up: qty("gasoline") * 5, sav: qty("gasoline") * 0.85 * PRICE.gasoline * 0.7, life: 10, inc: [{ name: "iZEV federal rebate", url: "https://tc.canada.ca/en/road-transportation/innovative-technologies/zero-emission-vehicles" }],
-      description: "Replace gas vans with electric ones at the next renewal. Charge overnight at off-peak rates." },
+      description: "Replace gas vans with electric ones at the next renewal. Charge overnight at off-peak rates.",
+      first: "List each vehicle's yearly kilometres and renewal date, and price an electric model for the first one due." },
     { id: "waste", title: "Organics and recycling diversion", scope: 3 as const, red: t("waste") * 0.45, up: 800, sav: 600, life: 5, inc: [],
-      description: "Add a green bin stream and cardboard baling. Oakville businesses can use private haulers for organics." },
+      description: "Add a green bin stream and cardboard baling. Oakville businesses can use private haulers for organics.",
+      first: "Ask your waste hauler what an organics bin and cardboard pickup would add to, or take off, your monthly invoice." },
     { id: "commute", title: "Transit and cycling commute perks", scope: 3 as const, red: t("commuting") * 0.2, up: 2500, sav: 0, life: 5, inc: [{ name: "Smart Commute Halton", url: "https://smartcommute.ca/halton/" }],
-      description: "Subsidise Oakville Transit / GO passes and add secure bike parking." },
+      description: "Subsidise Oakville Transit / GO passes and add secure bike parking.",
+      first: "Ask your staff how they get to work now and what would get them onto transit or a bike." },
     { id: "procure", title: "Low-carbon purchasing policy", scope: 3 as const, red: t("purchased_goods") * 0.08, up: 1000, sav: 0, life: 5, inc: [],
-      description: "Ask your top 5 suppliers for lower-carbon options and local sourcing." },
+      description: "Ask your top 5 suppliers for lower-carbon options and local sourcing.",
+      first: "Pull last year's five biggest supplier invoices and ask each one what lower-carbon option they offer." },
   ];
   return lib
     .filter((a) => a.red > 0.01)
@@ -279,6 +309,7 @@ function computeActions(b: Business, fp: Footprint, acts: Activity[]): Action[] 
       cost_per_tonne_cad: Math.round((a.up / a.life - a.sav) / a.red),
       payback_years: a.sav > 0 ? Math.round((a.up / a.sav) * 10) / 10 : null,
       incentives: a.inc,
+      first_step: a.first,
     }))
     .sort((a, z) => a.cost_per_tonne_cad - z.cost_per_tonne_cad);
 }
@@ -329,35 +360,35 @@ export const mockApi: Api = {
       getBusiness(s, id);
       return s.activities[id] ?? [];
     }),
-  footprint: (id, year) =>
+  footprint: (id, year, fullYear) =>
     delay(() => {
       const s = load();
-      return computeFootprint(getBusiness(s, id), s.activities[id] ?? [], year);
+      return computeFootprint(getBusiness(s, id), s.activities[id] ?? [], year, fullYear);
     }),
-  actions: (id, year) =>
+  actions: (id, year, fullYear) =>
     delay(() => {
       const s = load();
       const b = getBusiness(s, id);
       const acts = s.activities[id] ?? [];
-      return computeActions(b, computeFootprint(b, acts, year ?? latestYear(acts)), acts);
+      return computeActions(b, computeFootprint(b, acts, year ?? latestYear(acts), fullYear), acts);
     }),
-  benchmark: (id, year) =>
+  benchmark: (id, year, fullYear) =>
     delay((): Benchmark => {
       const s = load();
       const b = getBusiness(s, id);
       const acts = s.activities[id] ?? [];
-      const fp = computeFootprint(b, acts, year ?? latestYear(acts));
+      const fp = computeFootprint(b, acts, year ?? latestYear(acts), fullYear);
       const mine = fp.intensity_kg_m2 ?? 0;
       const med = MEDIAN[b.business_type];
       const z = Math.log(Math.max(mine, 0.01) / med) / 0.6;
       return { property_type: b.business_type, intensity_kg_m2: mine, peer_median_kg_m2: med, percentile: Math.round(50 * (1 + erf(z / Math.SQRT2))), peer_count: 120, source: DEMO };
     }),
-  projection: (id, year) =>
+  projection: (id, year, fullYear) =>
     delay((): Projection => {
       const s = load();
       const b = getBusiness(s, id);
       const acts = s.activities[id] ?? [];
-      const fp = computeFootprint(b, acts, year ?? latestYear(acts));
+      const fp = computeFootprint(b, acts, year ?? latestYear(acts), fullYear);
       const cut = computeActions(b, fp, acts)
         .filter((a) => a.payback_years !== null && a.payback_years <= 10)
         .reduce((sum, a) => sum + a.reduction_t_per_year, 0);

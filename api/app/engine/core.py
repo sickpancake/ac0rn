@@ -5,7 +5,7 @@ import io
 import json
 import math
 from calendar import monthrange
-from datetime import date
+from datetime import date, timedelta
 from functools import cache
 from pathlib import Path
 
@@ -125,10 +125,28 @@ def _month_days(start: date, end: date):
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 
 
-def footprint(activities: list[dict], year: int, floor_area_m2: float | None) -> dict:
+def _day_share(category: str, day: date) -> float | None:
+    """Share of a category's yearly use that normally falls on `day`, or None for categories we don't scale.
+
+    Only metered utilities are scaled: one hydro or gas bill says a lot about the other eleven. A refrigerant
+    top-up or a supplier invoice says nothing about the rest of the year, so those stay as entered.
+    """
+    profile = _load("seasonality.json")["profiles"].get(category)
+    if profile is None:
+        return None
+    hdd = _load("seasonality.json")["heating_degree_days"]["monthly"]
+    days_in_year = 366 if monthrange(day.year, 2)[1] == 29 else 365
+    heating = profile["heating_share"]
+    return (1 - heating) / days_in_year + heating * hdd[day.month - 1] / sum(hdd) / monthrange(day.year, day.month)[1]
+
+
+def footprint(activities: list[dict], year: int, floor_area_m2: float | None, full_year: bool = False) -> dict:
+    """Footprint of what was entered for `year`. With `full_year`, part-year electricity and gas are scaled up to
+    twelve months (see seasonality.json) and `estimate` says what was scaled; `by_month` always stays as entered."""
     months = {m: 0.0 for m in range(1, 13)}
     by_cat: dict[str, float] = {}
     used: dict[tuple, dict] = {}
+    covered: dict[str, set[date]] = {}  # days of `year` that have a bill, per category
     for a in activities:
         start, end = date.fromisoformat(str(a["period_start"])[:10]), date.fromisoformat(str(a["period_end"])[:10])
         total_days = (end - start).days + 1
@@ -140,10 +158,30 @@ def footprint(activities: list[dict], year: int, floor_area_m2: float | None) ->
                 in_year += kg * days / total_days
         if in_year:
             by_cat[a["category"]] = by_cat.get(a["category"], 0.0) + in_year
+            lo, hi = max(start, date(year, 1, 1)), min(end, date(year, 12, 31))
+            covered.setdefault(a["category"], set()).update(lo + timedelta(d) for d in range((hi - lo).days + 1))
             f = _factor(a["category"], a.get("subcategory"))
             used[(f["category"], f["subcategory"])] = {
                 "category": a["category"], "subcategory": f["subcategory"], "factor": f["kg_co2e_per_unit"],
                 "unit": f"kg CO2e/{f['unit']}", "source": f["source"], "year": f["year"]}
+    estimate = None
+    if full_year:
+        entered = sum(by_cat.values())
+        scaled = []
+        profiles = _load("seasonality.json")["profiles"]
+        for c, kg in by_cat.items():
+            share = sum(_day_share(c, d) for d in covered[c]) if c in profiles else 1.0
+            if share < 0.999:  # under a year of bills for a utility we know the yearly shape of
+                by_cat[c] = kg / share
+                scaled.append({"category": c, "days": len(covered[c]), "entered_t": round(kg / 1000, 3),
+                               "t": round(kg / share / 1000, 3)})
+        if scaled:
+            season = _load("seasonality.json")
+            estimate = {
+                "entered_t": round(entered / 1000, 3),
+                "scaled": sorted(scaled, key=lambda r: -r["t"]),
+                "sources": [season["heating_degree_days"]["source"]] + [season["profiles"][r["category"]]["source"] for r in scaled],
+            }
     total = sum(by_cat.values())
     by_scope = {"1": 0.0, "2": 0.0, "3": 0.0}
     for c, kg in by_cat.items():
@@ -157,6 +195,7 @@ def footprint(activities: list[dict], year: int, floor_area_m2: float | None) ->
         "by_month": [{"month": f"{year}-{m:02d}", "t": round(kg / 1000, 3)} for m, kg in months.items()],
         "intensity_kg_m2": round(total / floor_area_m2, 2) if floor_area_m2 else None,
         "factors_used": list(used.values()),
+        "estimate": estimate,
     }
 
 
@@ -216,6 +255,7 @@ def rank_actions(fp: dict, business: dict) -> list[dict]:
             "cost_per_tonne_cad": round((annual_cost - savings) / cut_t),
             "payback_years": round(upfront / savings, 1) if savings > 0 else None,
             "incentives": a["incentives"],
+            "first_step": a["first_step"],
         })
     return sorted(out, key=lambda r: r["cost_per_tonne_cad"])
 
@@ -229,8 +269,9 @@ def benchmark(fp: dict, business: dict) -> dict:
         raise ValueError("floor_area_m2 must be > 0 to benchmark")
     energy_t = sum(r["t"] for r in fp.get("by_category", []) if r["category"] in BUILDING_ENERGY)
     # Annualize part-year data from the months that have any emissions (shortcut: ignores seasonality).
+    # A full-year footprint (footprint(..., full_year=True)) has already been scaled, seasonally, so leave it alone.
     n = sum(1 for m in fp.get("by_month", []) if m["t"] > 0)
-    if 0 < n < 12:
+    if 0 < n < 12 and not fp.get("estimate"):
         energy_t *= 12 / n
     mine = energy_t * 1000 / area
     pts = row["percentiles_5"]  # p0, p5 ... p100

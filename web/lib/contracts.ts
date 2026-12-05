@@ -38,6 +38,8 @@ export type Footprint = {
   by_month: { month: string; t: number }[];
   intensity_kg_m2: number | null;
   factors_used: { category: Category; factor: number; unit: string; source: string; year: number }[];
+  /** Set only when a full-year estimate scaled something. `entered_t` is the total before scaling; `days` = days of the year with a bill. */
+  estimate?: { entered_t: number; scaled: { category: Category; days: number; entered_t: number; t: number }[]; sources: string[] } | null;
 };
 
 export type Action = {
@@ -51,6 +53,8 @@ export type Action = {
   cost_per_tonne_cad: number;
   payback_years: number | null;
   incentives: { name: string; url: string }[];
+  /** One concrete thing to do this week. */
+  first_step?: string | null;
 };
 
 export type Benchmark = {

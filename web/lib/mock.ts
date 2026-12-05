@@ -94,35 +94,8 @@ function factorFor(a: ActivityInput): { kg: number; source: string; year: number
 type Store = { businesses: Business[]; activities: Record<string, Activity[]> };
 const KEY = "ac0rn-mock-v1";
 
-function seed(): Store {
-  const demo: Business = {
-    id: "demo",
-    name: "Kerr Street Bakery (sample)",
-    business_type: "restaurant",
-    building_id: null,
-    floor_area_m2: 420,
-    lng: -79.6877,
-    lat: 43.4476,
-    mode: "small_business",
-    created_at: "2025-01-01T00:00:00Z",
-  };
-  const rows: ActivityInput[] = [];
-  for (let m = 1; m <= 12; m++) {
-    const mm = String(m).padStart(2, "0");
-    const end = new Date(Date.UTC(2025, m, 0)).toISOString().slice(0, 10);
-    const winter = [1, 2, 3, 11, 12].includes(m) ? 1.6 : [4, 10].includes(m) ? 1.1 : 0.7;
-    const p = (category: Category, quantity: number, subcategory: string | null = null) =>
-      rows.push({ period_start: `2025-${mm}-01`, period_end: end, category, quantity: Math.round(quantity), unit: CATEGORIES[category].unit, subcategory });
-    p("electricity", 5200 + (m >= 6 && m <= 8 ? 1400 : 0));
-    p("natural_gas", 900 * winter + 350);
-    p("gasoline", 260);
-    p("waste", 600, "landfill");
-    p("purchased_goods", 9000, "food_and_beverage");
-    p("commuting", 3800);
-  }
-  rows.push({ period_start: "2025-06-01", period_end: "2025-06-30", category: "refrigerant", quantity: 3, unit: "kg", subcategory: "R-404A" });
-  return { businesses: [demo], activities: { demo: rows.map((r, i) => toActivity(r, "form", i)) } };
-}
+/** A new browser starts with no buildings: no sample data. */
+const seed = (): Store => ({ businesses: [], activities: {} });
 
 function readSavedStore(): Store | undefined {
   try {
@@ -373,9 +346,7 @@ export const mockApi: Api = {
       getBusiness(s, id);
       s.businesses = s.businesses.filter((x) => x.id !== id);
       delete s.activities[id];
-      // Like the API: with no buildings left, the sample comes back on the next load.
-      if (s.businesses.length) save(s);
-      else localStorage.removeItem(KEY);
+      save(s);
       return { deleted: true };
     }),
   addActivities: (id, rows) => delay(() => addRows(id, rows, "form")),

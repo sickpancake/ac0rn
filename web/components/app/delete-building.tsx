@@ -36,7 +36,7 @@ export function DeleteBuilding({ b }: { b: Business }) {
         <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/15 bg-black p-6 outline-none">
           <AlertDialog.Title className="text-lg font-medium">Delete {b.name}?</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-sm text-muted-foreground">
-            This removes the building and every bill entered for it. It can&apos;t be undone. If it is your only building, the demo buildings come back.
+            This removes the building and every bill entered for it. It can&apos;t be undone.
           </AlertDialog.Description>
           {problem && <p role="alert" className="mt-3 text-sm text-destructive">{problem}</p>}
           <div className="mt-6 flex justify-end gap-2">

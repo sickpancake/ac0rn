@@ -75,11 +75,11 @@ Auth: `Authorization: Bearer <Clerk session JWT>`. In **demo mode** (no `CLERK_J
 | `GET /api/detect` | `?floor_area_m2=&business_type=` | `{"mode": Mode}` |
 | `GET /api/factors` | public, no auth | rows of `factors.json` + `spend_factors.json` (fallback when Supabase is not set) |
 | `GET /api/benchmarks` | public, no auth | rows of `benchmarks.json` |
-| `GET /api/businesses` | | `Business[]` (only the caller's). An account with no businesses first gets 3 labelled demo businesses (also on its first POST). |
+| `GET /api/businesses` | | `Business[]` (only the caller's). An account with no businesses gets `[]`: no sample data is added. |
 | `POST /api/businesses` | `BusinessCreate` | `Business` |
 | `PUT /api/businesses/import/{browser_id}` | `{ business: BusinessCreate, activities: (ActivityInput & { source: "form" \| "csv" })[] }` | `Business`. Copies one building and its activities in a single transaction. Preserves legacy names over 200 characters and the browser's R-410A default. Retries return the existing copy. |
 | `GET /api/businesses/{id}` | | `Business` |
-| `DELETE /api/businesses/{id}` | | `{"deleted": true}`. Removes the business and all its activities; there is no undo. Deleting the last one leaves the account empty, so the next list call seeds the demo businesses again. |
+| `DELETE /api/businesses/{id}` | | `{"deleted": true}`. Removes the business and all its activities; there is no undo. |
 | `POST /api/businesses/{id}/activities` | `ActivityInput[]` | `{"imported": int, "errors": []}` |
 | `POST /api/businesses/{id}/activities/csv` | multipart `file` | `{"imported": int, "errors": [...]}` |
 | `GET /api/businesses/{id}/activities` | | `Activity[]` |

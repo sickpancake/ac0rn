@@ -7,11 +7,11 @@ from typing import Annotated, Literal
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError, model_validator
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app import db, engine, seed
+from app import db, engine
 from app.auth import DEMO_USER, cors_origins, current_user
 
 log = logging.getLogger(__name__)
@@ -174,45 +174,6 @@ def create_business(
     return b
 
 
-def seed_demo(s: Session, user: str) -> None:
-    """Give an account with no businesses the 3 labelled demo businesses, so a new sign-up sees a full dashboard."""
-    existing = select(db.Business.id).where(db.Business.owner_id == user).limit(1)
-    if s.scalar(existing):
-        return
-    if s.get_bind().dialect.name == "postgresql":
-        # The dashboard's sidebar and main view can both reach an empty account at once.
-        s.execute(
-            select(
-                func.pg_advisory_xact_lock(
-                    func.hashtextextended(f"ac0rn:seed:{user}", 0)
-                )
-            )
-        )
-        if s.scalar(existing):
-            return
-    for name, btype, area, lng, lat, rows in seed.DEMO_BUSINESSES:
-        b = create_business(
-            s,
-            user,
-            BusinessCreate(
-                name=name, business_type=btype, floor_area_m2=area, lng=lng, lat=lat
-            ),
-        )
-        for row in seed.demo_activities(rows):
-            try:
-                s.add(build_activity(b.id, ActivityInput(**row), "form"))
-            except (
-                ValueError
-            ) as e:  # engine may not know a demo subcategory; skip that line only
-                log.warning(
-                    "demo seed skipped %s/%s: %s",
-                    row["category"],
-                    row["subcategory"],
-                    e,
-                )
-    s.commit()
-
-
 def engine_inputs(
     s: Session, b: db.Business, year: int, full_year: bool = False
 ) -> tuple[dict, dict]:
@@ -250,16 +211,11 @@ def list_businesses(s: DB, user: User):
         .where(db.Business.owner_id == user)
         .order_by(db.Business.created_at)
     )
-    rows = s.scalars(q).all()
-    if not rows:
-        seed_demo(s, user)
-        rows = s.scalars(q).all()
-    return [business_out(b) for b in rows]
+    return [business_out(b) for b in s.scalars(q).all()]
 
 
 @app.post("/api/businesses")
 def post_business(body: BusinessCreate, s: DB, user: User):
-    seed_demo(s, user)  # first contact may be onboarding, before any list call
     b = create_business(s, user, body)
     s.commit()
     return business_out(b)
@@ -286,7 +242,6 @@ def import_browser_building(
             rows.append(build_activity(business_id, a, a.source))
         except ValueError as e:
             raise HTTPException(422, f"Activity {i} could not be recovered. {e}") from e
-    seed_demo(s, user)
     try:
         b = create_business(s, user, body.business, business_id=business_id)
         s.add_all(rows)

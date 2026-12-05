@@ -180,7 +180,7 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
           if (!debugText.current) return;
           const layer = activeLayer();
           const count = map.getLayer(layer) ? map.queryRenderedFeatures({ layers: [layer] }).length : 0;
-          const reason = software ? "\nAuto 2D · software WebGL" :
+          const reason = manualMode.current ? "" : software ? "\nAuto 2D · software WebGL" :
             fallback == null ? "" : `\nAuto 2D · ${fallback.toFixed(1)} FPS in 3D`;
           debugText.current.textContent =
             `${fps == null ? "—" : fps.toFixed(1)} FPS · zoom ${map.getZoom().toFixed(2)}\n${count} rendered features${reason}`;
@@ -260,7 +260,7 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
             </span>
           ))}
         </div>
-        {sample && <p className="mt-1.5 text-slate-600">Downtown sample · synthetic values</p>}
+        {sample && <p className="mt-1.5 text-slate-600">Oakville sample · synthetic values</p>}
       </aside>
       {debug && <pre ref={debugText} className="pointer-events-none absolute right-3 top-16 rounded bg-slate-900/90 p-2 text-xs text-white" />}
     </section>

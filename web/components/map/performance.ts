@@ -13,7 +13,6 @@ export function monitorFrameRate(map: LibreMap, options: {
   onSlow: () => void;
   onUpdate: (fps: number | null, fallback: number | null) => void;
 }) {
-  let frame = 0;
   let last: number | null = null;
   let windowMs = 0;
   let windowFrames = 0;
@@ -26,32 +25,32 @@ export function monitorFrameRate(map: LibreMap, options: {
     if (options.debug) options.onUpdate(fps, fallback);
   }
 
-  function tick(time: number) {
-    frame = requestAnimationFrame(tick);
-    if (last !== null) {
-      const elapsed = time - last;
-      windowMs += elapsed;
-      windowFrames++;
-      if (testedMs < 2_000 && options.shouldTest() && !document.hidden) {
-        testedMs += elapsed;
-        testedFrames++;
-        if (testedMs >= 2_000) {
-          const observed = testedFrames * 1_000 / testedMs;
-          if (observed < 30) {
-            fallback = observed;
-            fps = observed;
-            options.onSlow();
-            report();
-            if (!frame) return;
-          }
-          if (!options.debug) {
-            stop();
-            return;
-          }
+  function render() {
+    if (document.hidden) return;
+    const time = performance.now();
+    const previous = last;
+    last = time;
+    if (previous === null) return;
+    const elapsed = time - previous;
+    windowMs += elapsed;
+    windowFrames++;
+    if (testedMs < 2_000 && options.shouldTest()) {
+      // A held drag can pause rendering until the pointer moves again.
+      testedMs += Math.min(elapsed, 250);
+      testedFrames++;
+      if (testedMs >= 2_000) {
+        const observed = testedFrames * 1_000 / testedMs;
+        if (observed < 30) {
+          fallback = observed;
+          fps = observed;
+          if (!options.debug) stop();
+          options.onSlow();
+          report();
+          return;
         }
+        if (!options.debug) stop();
       }
     }
-    last = time;
     if (options.debug && windowMs >= 500) {
       fps = windowFrames * 1_000 / windowMs;
       windowMs = 0;
@@ -60,18 +59,17 @@ export function monitorFrameRate(map: LibreMap, options: {
     }
   }
 
-  const start = () => {
-    if (frame || (!options.debug && (testedMs >= 2_000 || !options.shouldTest()))) return;
-    frame = requestAnimationFrame(tick);
-  };
-  const stop = () => {
-    cancelAnimationFrame(frame);
-    frame = 0;
+  function stop() {
+    map.off("render", render);
     last = null;
-  };
+    windowMs = 0;
+    windowFrames = 0;
+  }
 
   const begin = (event: { originalEvent?: unknown }) => {
-    if (event.originalEvent) start();
+    if (event.originalEvent && (options.debug || (testedMs < 2_000 && options.shouldTest()))) {
+      map.on("render", render);
+    }
   };
   const resetClock = () => { last = null; };
 

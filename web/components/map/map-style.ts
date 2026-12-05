@@ -92,7 +92,9 @@ export function carbonStyle(
   const bounds: [number, number, number, number] = [header.minLon, header.minLat, header.maxLon, header.maxLat];
   const tiles = [`pmtiles://${archive.source.getKey()}/{z}/{x}/{y}`];
   const sources = { ...basemap.sources };
-  if (sources.openmaptiles) sources.openmaptiles = { ...sources.openmaptiles, attribution: basemapAttribution };
+  if (sources.openmaptiles?.type === "vector") {
+    sources.openmaptiles = { ...sources.openmaptiles, attribution: basemapAttribution };
+  }
 
   return {
     ...basemap,

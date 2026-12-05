@@ -1,0 +1,142 @@
+{
+  "discount_rate": 0.05,
+  "prices": {
+    "electricity": {"cad_per_unit": 0.12, "unit": "kWh", "source": "OEB Regulated Price Plan Time-of-Use, Nov 1 2026 (9.1/14.6/18.9 c/kWh weighted 64/18/18); commodity only, delivery and Ontario Electricity Rebate ignored", "source_url": "https://www.oeb.ca/consumer-information-and-protection/electricity-rates", "year": 2026},
+    "natural_gas": {"cad_per_unit": 0.2513, "unit": "m3", "source": "Enbridge Gas Union South Rate M1, Oct 1 2026: gas supply 17.7009 c/m3 + delivery 7.4325 c/m3 (over 250 m3/month); federal carbon charge 0", "source_url": "https://www.oeb.ca/sites/default/files/qram-union-20261001-en.pdf", "year": 2026},
+    "gasoline": {"cad_per_unit": 1.443, "unit": "L", "source": "Ontario motor fuel prices, regular unleaded, Ontario average, week of 2026-11-30", "source_url": "https://www.ontario.ca/page/motor-fuel-prices", "year": 2026},
+    "diesel": {"cad_per_unit": 2.157, "unit": "L", "source": "Ontario motor fuel prices, diesel, Ontario average, week of 2026-11-30", "source_url": "https://www.ontario.ca/page/motor-fuel-prices", "year": 2026},
+    "refrigerant": {"cad_per_unit": 120, "unit": "kg", "source": "ac0rn estimate of HFC recharge cost incl. labour (unverified)", "source_url": null, "year": 2026}
+  },
+  "actions": [
+    {
+      "id": "led_lighting",
+      "title": "Switch to LED lighting with occupancy sensors",
+      "description": "Replace fluorescent and halogen fixtures with LEDs and add occupancy sensors. Lighting is about 30% of a typical commercial electricity bill; LEDs cut that roughly in half.",
+      "scope": 2,
+      "effects": [{"category": "electricity", "pct": 0.15}],
+      "cost": {"per_m2": 12, "min": 1500},
+      "lifetime_years": 12,
+      "incentives": [
+        {"name": "Save on Energy Instant Discounts Program", "url": "https://saveonenergy.ca/For-Business-and-Industry/Programs-and-incentives/Instant-Discounts-Program"},
+        {"name": "Save on Energy Retrofit Program", "url": "https://saveonenergy.ca/For-Business-and-Industry/Programs-and-incentives/Retrofit-Program"}
+      ]
+    },
+    {
+      "id": "smart_thermostat",
+      "title": "Smart thermostats and night/weekend setbacks",
+      "description": "Schedule heating and cooling around opening hours so the building is not conditioned when empty.",
+      "scope": 1,
+      "effects": [{"category": "natural_gas", "pct": 0.08}, {"category": "electricity", "pct": 0.03}],
+      "cost": {"per_m2": 2, "min": 500},
+      "lifetime_years": 10,
+      "incentives": [
+        {"name": "Save on Energy Instant Discounts Program", "url": "https://saveonenergy.ca/For-Business-and-Industry/Programs-and-incentives/Instant-Discounts-Program"},
+        {"name": "Enbridge Gas equipment upgrade incentives", "url": "https://www.enbridgegas.com/ontario/business-industrial/incentives-conservation/programs-and-incentives/equipment-upgrades"}
+      ]
+    },
+    {
+      "id": "air_source_heat_pump",
+      "title": "Replace gas heating with a cold-climate air-source heat pump",
+      "description": "Move space heating (about 70% of gas use) to a cold-climate heat pump. Ontario's low-carbon grid makes this the biggest Scope 1 cut, though running costs can rise because gas is cheap per unit of heat.",
+      "scope": 1,
+      "effects": [{"category": "natural_gas", "pct": 0.7, "adds": {"category": "electricity", "per_unit": 3.33}}],
+      "cost": {"per_m2": 110, "min": 15000},
+      "lifetime_years": 18,
+      "notes": "1 m3 gas = 10.36 kWh (HHV); 90% furnace vs seasonal COP 2.8 -> 3.33 kWh per m3 displaced",
+      "incentives": [
+        {"name": "Save on Energy Retrofit Program", "url": "https://saveonenergy.ca/For-Business-and-Industry/Programs-and-incentives/Retrofit-Program"},
+        {"name": "Enbridge Gas retrofit and custom project incentives", "url": "https://www.enbridgegas.com/ontario/business-industrial/incentives-conservation/programs-and-incentives/retrofits-custom-projects"}
+      ]
+    },
+    {
+      "id": "heat_pump_water_heater",
+      "title": "Heat pump water heater",
+      "description": "Replace a gas tank water heater with a heat pump unit. Biggest win for restaurants, hotels and apartments.",
+      "scope": 1,
+      "effects": [{"category": "natural_gas", "pct": 0.1, "adds": {"category": "electricity", "per_unit": 2.76}}],
+      "cost": {"per_m2": 4, "min": 6000},
+      "lifetime_years": 13,
+      "notes": "80% gas tank vs COP 3.0 -> 2.76 kWh per m3 displaced",
+      "incentives": [
+        {"name": "Save on Energy Retrofit Program", "url": "https://saveonenergy.ca/For-Business-and-Industry/Programs-and-incentives/Retrofit-Program"},
+        {"name": "ENERGY STAR heat pump water heaters", "url": "https://www.energystar.gov/products/heat_pump_water_heaters"}
+      ]
+    },
+    {
+      "id": "rooftop_solar",
+      "title": "Rooftop solar under Ontario net metering",
+      "description": "Install rooftop solar sized to cover about a quarter of your electricity. Under net metering, surplus power earns bill credits.",
+      "scope": 2,
+      "effects": [{"category": "electricity", "pct": 0.25}],
+      "cost": {"per_kw": 2800, "kwh_per_kw": 1150},
+      "lifetime_years": 25,
+      "notes": "1,150 kWh/kW/yr is the NRCan photovoltaic potential for southern Ontario; $2.80/W installed is an ac0rn estimate for small commercial systems",
+      "incentives": [
+        {"name": "OEB net metering", "url": "https://www.oeb.ca/consumer-information-and-protection/net-metering"},
+        {"name": "Ontario Regulation 541/05 (Net Metering)", "url": "https://www.ontario.ca/laws/regulation/050541"}
+      ]
+    },
+    {
+      "id": "fleet_ev",
+      "title": "Switch fleet vehicles to electric",
+      "description": "Replace gasoline cars and diesel vans with EVs as they come up for renewal and charge them on Ontario's low-carbon grid.",
+      "scope": 1,
+      "effects": [
+        {"category": "gasoline", "pct": 0.8, "adds": {"category": "electricity", "per_unit": 2.0}},
+        {"category": "diesel", "pct": 0.6, "adds": {"category": "electricity", "per_unit": 2.5}}
+      ],
+      "cost": {"per_vehicle": 12000, "litres_per_vehicle": 2500},
+      "lifetime_years": 10,
+      "notes": "Car 10 L/100 km vs EV 20 kWh/100 km -> 2.0 kWh/L; van 13 L/100 km vs 33 kWh/100 km -> 2.5 kWh/L; $12,000 is the incremental price over a gas vehicle (ac0rn estimate)",
+      "incentives": [
+        {"name": "Transport Canada: electric vehicle incentives", "url": "https://tc.canada.ca/en/road-transportation/innovative-technologies/electric-vehicles"}
+      ]
+    },
+    {
+      "id": "refrigerant_leak_checks",
+      "title": "Quarterly refrigerant leak checks",
+      "description": "Have a licensed technician leak-test fridges, freezers and AC every quarter and fix leaks fast. One kg of R-410A equals almost 2 tonnes of CO2.",
+      "scope": 1,
+      "effects": [{"category": "refrigerant", "pct": 0.5}],
+      "cost": {"fixed": 900},
+      "lifetime_years": 1,
+      "incentives": []
+    },
+    {
+      "id": "waste_diversion",
+      "title": "Organics composting and recycling program",
+      "description": "Separate food scraps and recyclables so less goes to landfill, where organics make methane.",
+      "scope": 3,
+      "effects": [{"category": "waste", "pct": 0.4}],
+      "cost": {"fixed": 1200},
+      "lifetime_years": 1,
+      "incentives": [
+        {"name": "Halton Region recycling and waste", "url": "https://www.halton.ca/for-residents/recycling-waste"}
+      ]
+    },
+    {
+      "id": "envelope_sealing",
+      "title": "Air sealing and weatherstripping",
+      "description": "Seal gaps around doors, windows, loading docks and roof penetrations so less heat leaks out in winter.",
+      "scope": 1,
+      "effects": [{"category": "natural_gas", "pct": 0.1}],
+      "cost": {"per_m2": 6, "min": 2000},
+      "lifetime_years": 15,
+      "incentives": [
+        {"name": "Enbridge Gas retrofit and custom project incentives", "url": "https://www.enbridgegas.com/ontario/business-industrial/incentives-conservation/programs-and-incentives/retrofits-custom-projects"},
+        {"name": "Enbridge Gas audits and assessments", "url": "https://www.enbridgegas.com/ontario/business-industrial/incentives-conservation/programs-and-incentives/audits-studies-assessments"}
+      ]
+    },
+    {
+      "id": "supplier_switch",
+      "title": "Switch to lower-carbon suppliers",
+      "description": "Ask your biggest suppliers for product footprints and move spend to local or lower-carbon options. Assumes a 2% price premium on goods.",
+      "scope": 3,
+      "effects": [{"category": "purchased_goods", "pct": 0.15}],
+      "cost": {"premium_pct_of_spend": 0.02},
+      "lifetime_years": 1,
+      "notes": "Spend is estimated from tonnes with the 'other' spend factor",
+      "incentives": []
+    }
+  ]
+}

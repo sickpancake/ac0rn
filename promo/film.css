@@ -1,0 +1,224 @@
+/* The film is drawn on a fixed 1920×1080 stage in the site's own look:
+   black, hairlines with "+" marks, glass, white ink (web/app/globals.css). */
+@font-face {
+  font-family: "Host Grotesk";
+  src: url("fonts/host-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: block;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("fonts/geist-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+:root {
+  --ink: #fafafa;
+  --mute: rgba(255, 255, 255, 0.6);
+  --faint: rgba(255, 255, 255, 0.4);
+  --line: rgba(255, 255, 255, 0.1);
+  --line-2: rgba(255, 255, 255, 0.15);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #000; overflow: hidden; }
+body {
+  color: var(--ink);
+  font-family: "Host Grotesk", system-ui, sans-serif;
+  font-feature-settings: "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+#stage {
+  position: absolute; left: 0; top: 0;
+  width: 1920px; height: 1080px;
+  background: #000; overflow: hidden;
+  transform-origin: 0 0;
+}
+canvas { position: absolute; left: 0; top: 0; display: block; }
+.mono { font-family: "Geist Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.num, .tab-nums { font-variant-numeric: tabular-nums; }
+sub { font-size: 0.62em; vertical-align: -0.18em; line-height: 0; }
+
+.scene { position: absolute; inset: 0; display: none; }
+.cam { position: absolute; inset: 0; transform-origin: 50% 50%; }
+
+/* word masks for the rise-and-unblur reveal */
+.wm { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.14em 0.06em 0.2em; margin: -0.14em -0.06em -0.2em; }
+.wi { display: inline-block; will-change: transform, filter, opacity; }
+.ln { display: block; }
+.dim { color: rgba(255, 255, 255, 0.42); }
+
+.h { font-weight: 500; letter-spacing: -0.035em; line-height: 1.04; }
+.glass {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.1), 0 40px 120px rgba(0, 0, 0, 0.55);
+}
+.plus { position: absolute; width: 15px; height: 15px; transform: translate(-50%, -50%); }
+.plus::before, .plus::after { content: ""; position: absolute; background: rgba(255, 255, 255, 0.6); }
+.plus::before { left: 7px; top: 0; width: 1px; height: 15px; }
+.plus::after { top: 7px; left: 0; height: 1px; width: 15px; }
+
+/* section label on a hairline: "[01] What it does ———— +" */
+.label { display: flex; align-items: center; gap: 16px; font-size: 17px; color: var(--faint); }
+.label .hi { color: rgba(255, 255, 255, 0.78); }
+.label .rule { position: relative; flex: 1; height: 1px; background: var(--line); transform-origin: 0 50%; transform: scaleX(var(--p, 1)); }
+.label .rule .plus { left: 100%; top: 50%; }
+
+/* ---------- HUD: the hero's frame, corners and ruler, kept on for the whole film ---------- */
+#hud { position: absolute; inset: 0; pointer-events: none; }
+#frame { position: absolute; inset: 30px; }
+#frame i { position: absolute; background: var(--line); }
+#frame .t, #frame .b { left: 0; right: 0; height: 1px; transform: scaleX(var(--p, 0)); }
+#frame .l, #frame .r { top: 0; bottom: 0; width: 1px; transform: scaleY(var(--p, 0)); }
+#frame .t { top: 0; transform-origin: 0 0; } #frame .b { bottom: 0; transform-origin: 100% 0; }
+#frame .l { left: 0; transform-origin: 0 100%; } #frame .r { right: 0; transform-origin: 0 0; }
+.corner { position: absolute; font-size: 16px; line-height: 1.6; color: var(--faint); white-space: nowrap; }
+.corner b { font-weight: 400; color: rgba(255, 255, 255, 0.78); display: block; }
+#cTL { left: 62px; top: 56px; } #cTR { right: 62px; top: 56px; text-align: right; }
+#cBL { left: 62px; bottom: 56px; } #cBR { right: 62px; bottom: 60px; display: flex; align-items: center; gap: 16px; }
+#cBR i { display: block; width: 56px; height: 1px; background: rgba(255, 255, 255, 0.3); }
+#cBL .slot { position: absolute; left: 0; bottom: 0; }
+#ruler { position: absolute; right: 30px; top: 360px; width: 16px; height: 360px; }
+#ruler i { position: absolute; right: 0; height: 1px; width: 9px; background: rgba(255, 255, 255, 0.22); }
+#ruler i.long { width: 16px; }
+#ruler i.on { background: #fff; }
+
+/* ---------- S1 headline ---------- */
+#s1 .label { position: absolute; left: 170px; right: 170px; top: 318px; }
+#s1 .h { position: absolute; left: 164px; top: 392px; font-size: 136px; }
+#s1 .sub { position: absolute; left: 172px; top: 720px; font-size: 34px; color: var(--mute); letter-spacing: -0.01em; }
+
+/* ---------- map layer shared by S2–S4 ---------- */
+#mapWrap { position: absolute; inset: 0; display: none; }
+#mapScrim {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.97) 30%, rgba(0, 0, 0, 0.74) 44%, rgba(0, 0, 0, 0) 63%),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.9) 9%, rgba(0, 0, 0, 0) 21%, rgba(0, 0, 0, 0) 82%, rgba(0, 0, 0, 0.9) 93%, rgba(0, 0, 0, 0.96) 100%),
+    radial-gradient(ellipse 75% 85% at 62% 52%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.9) 100%);
+}
+#mapDim { position: absolute; inset: 0; background: #000; opacity: 0; }
+
+.stat { position: absolute; left: 166px; top: 300px; width: 900px; }
+.stat .num { font-size: 248px; font-weight: 300; letter-spacing: -0.055em; line-height: 0.95; white-space: nowrap; }
+.stat .num .unit { font-size: 0.36em; letter-spacing: -0.02em; color: var(--faint); margin-left: 16px; }
+.stat .cap { margin-top: 56px; display: flex; gap: 18px; font-size: 30px; color: rgba(255, 255, 255, 0.88); align-items: baseline; }
+.stat .cap .idx { font-size: 17px; color: rgba(255, 255, 255, 0.38); }
+.stat .note { margin-top: 10px; padding-left: 60px; font-size: 26px; color: rgba(255, 255, 255, 0.45); }
+
+#toggle { position: absolute; right: 92px; top: 150px; display: flex; padding: 6px; border-radius: 20px; font-size: 21px; }
+#toggle span { position: relative; z-index: 1; width: 112px; height: 52px; display: grid; place-items: center; color: var(--mute); }
+#toggle .thumb { position: absolute; z-index: 0; left: 6px; top: 6px; width: 112px; height: 52px; border-radius: 14px; background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+#legend { position: absolute; right: 92px; bottom: 150px; padding: 18px 20px 14px; border-radius: 20px; font-size: 19px; }
+#legend .sw { display: flex; gap: 5px; margin-top: 12px; }
+#legend .sw i { display: block; width: 46px; height: 7px; border-radius: 4px; }
+#legend .tk { display: flex; gap: 5px; margin-top: 8px; font-size: 16px; color: var(--mute); }
+#legend .tk span { width: 46px; text-align: center; }
+
+/* steps (S3, S4, S6) in the landing's "how it works" form: big faint numeral, title, one line */
+.step { position: absolute; left: 166px; top: 286px; width: 640px; }
+.step .n { font-size: 190px; font-weight: 300; letter-spacing: -0.05em; line-height: 0.9; color: rgba(255, 255, 255, 0.25); }
+.step h3 { margin-top: 44px; font-size: 78px; font-weight: 500; letter-spacing: -0.035em; line-height: 1.02; }
+.step p { margin-top: 26px; font-size: 31px; line-height: 1.5; color: var(--mute); max-width: 600px; }
+
+#cursor { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -4px 0 0 -6px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7)); }
+#pin { position: absolute; left: 0; top: 0; }
+#pin .stem { position: absolute; left: 0; bottom: 0; width: 1px; height: 150px; background: linear-gradient(to top, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.25)); transform-origin: 50% 100%; transform: scaleY(var(--p, 0)); }
+#card { position: absolute; left: -330px; bottom: 150px; width: 700px; padding: 34px 36px 32px; border-radius: 30px; transform-origin: 47% 100%; }
+#card .k { font-size: 16px; color: var(--faint); }
+#card h4 { margin-top: 12px; font-size: 50px; font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; }
+#card .t { font-size: 50px; font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; color: rgba(255, 255, 255, 0.42); }
+#card .chips { margin-top: 22px; display: flex; gap: 14px; align-items: center; font-size: 17px; color: var(--faint); }
+.chip { padding: 5px 14px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); color: var(--ink); }
+
+/* ---------- S4 bills panel ---------- */
+#bills { position: absolute; left: 860px; top: 110px; width: 936px; height: 868px; border-radius: 34px; padding: 34px 38px; overflow: hidden; }
+.seg { position: relative; display: inline-flex; padding: 6px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-2); font-size: 21px; }
+.seg span { position: relative; z-index: 1; height: 46px; padding: 0 24px; display: grid; place-items: center; }
+.seg .thumb { position: absolute; z-index: 0; left: 6px; top: 6px; height: 46px; border-radius: 999px; background: #fff; }
+#bills .form { margin-top: 28px; display: grid; grid-template-columns: 1.2fr 1fr auto auto; gap: 18px; align-items: end; }
+#bills label { display: block; font-size: 19px; font-weight: 500; margin-bottom: 10px; }
+.input { height: 58px; border-radius: 999px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; font-size: 23px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+.input.focus { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 0 calc(var(--f, 0) * 3px) rgba(255, 255, 255, calc(var(--f, 0) * 0.4)); }
+.caret { display: inline-block; width: 2px; height: 28px; background: #fff; margin-left: 3px; vertical-align: -5px; }
+.unitchip { height: 58px; padding: 0 16px; display: grid; place-items: center; border-radius: 999px; font-size: 17px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+.btn { height: 58px; padding: 0 30px; display: grid; place-items: center; border-radius: 999px; background: #fff; color: #000; font-size: 22px; font-weight: 500; }
+#drop { position: absolute; left: 38px; right: 38px; top: 124px; height: 150px; border-radius: 24px; border: 1.5px dashed rgba(255, 255, 255, 0.28); display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 24px; color: var(--mute); }
+#drop .file { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); color: var(--ink); font-size: 19px; }
+#drop .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: #fff; width: calc(var(--p, 0) * 100%); border-radius: 3px; }
+#entered { position: absolute; left: 38px; right: 38px; top: 314px; }
+#entered .eh { font-size: 25px; font-weight: 500; }
+#entered .es { margin-top: 6px; font-size: 22px; color: var(--mute); font-variant-numeric: tabular-nums; }
+#rows { margin-top: 22px; }
+.row { display: grid; grid-template-columns: 300px 1fr 170px 110px; align-items: center; height: 62px; border-top: 1px solid var(--line); font-size: 21px; }
+.row.head { height: 50px; border-top: 0; font-weight: 500; font-size: 19px; }
+.row .p { font-size: 17px; color: var(--mute); }
+.row .q, .row .k { text-align: right; font-variant-numeric: tabular-nums; }
+.row .q small { font-size: 0.8em; color: var(--mute); margin-left: 6px; }
+
+/* ---------- S5 the number ---------- */
+#big { position: absolute; left: 0; right: 0; top: 250px; text-align: center; transform-origin: 50% 0; }
+#big .num { font-size: 430px; font-weight: 300; letter-spacing: -0.06em; line-height: 0.9; white-space: nowrap; }
+#big .num .unit { font-size: 0.2em; letter-spacing: -0.02em; color: var(--faint); margin-left: 22px; }
+#bigcap { position: absolute; left: 0; right: 0; top: 700px; display: flex; justify-content: center; gap: 18px; align-items: baseline; font-size: 32px; }
+#bigcap .idx { font-size: 17px; color: rgba(255, 255, 255, 0.38); }
+#bigcap .who { color: var(--mute); }
+#scopes { position: absolute; left: 230px; right: 230px; top: 500px; }
+#scopebar { display: flex; gap: 6px; height: 16px; }
+#scopebar i { display: block; height: 100%; border-radius: 8px; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+#scopecols { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 56px; border-top: 1px solid var(--line); }
+.scol { position: relative; padding: 36px 0 0 40px; border-left: 1px solid var(--line); }
+.scol:first-child { padding-left: 0; border-left: 0; }
+.scol .k { display: flex; align-items: center; gap: 12px; font-size: 22px; color: var(--mute); white-space: nowrap; }
+.scol .k i { display: block; width: 11px; height: 11px; border-radius: 50%; }
+.scol .v { margin-top: 18px; font-size: 104px; font-weight: 300; letter-spacing: -0.045em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scol .v small { font-size: 0.36em; letter-spacing: -0.01em; color: var(--faint); margin-left: 10px; }
+
+/* ---------- S5b statement + sources ---------- */
+#s5b .h { position: absolute; left: 164px; top: 168px; font-size: 118px; }
+#factors { position: absolute; left: 170px; right: 170px; top: 632px; }
+#factors .label { margin-bottom: 8px; }
+.frow { display: grid; grid-template-columns: 250px 330px 1fr 90px; align-items: center; height: 74px; border-top: 1px solid var(--line); font-size: 24px; }
+.frow .f { font-size: 22px; } .frow .f small { color: var(--mute); margin-left: 10px; font-size: 0.82em; }
+.frow .s { color: var(--mute); } .frow .y { text-align: right; color: var(--mute); font-size: 20px; }
+
+/* ---------- S6 cuts ---------- */
+#s6 .head { position: absolute; left: 170px; right: 170px; top: 150px; }
+#s6 .head h3 { margin-top: 30px; font-size: 84px; font-weight: 500; letter-spacing: -0.035em; line-height: 1; }
+#cuts { position: absolute; left: 170px; right: 170px; top: 378px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; transform-origin: 50% 0; }
+.cut { border-radius: 30px; padding: 32px 34px 30px; height: 520px; position: relative; }
+.cut .ti { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; min-height: 70px; }
+.cut .ti .idx { font-size: 16px; color: rgba(255, 255, 255, 0.38); margin-right: 12px; font-weight: 400; letter-spacing: 0; vertical-align: 3px; }
+.cut .amt { margin-top: 30px; font-size: 116px; font-weight: 300; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cut .amt small { font-size: 21px; letter-spacing: 0; color: var(--mute); margin-left: 12px; font-weight: 400; }
+.cut dl { position: absolute; left: 34px; right: 34px; bottom: 28px; }
+.cut dl div { display: grid; grid-template-columns: 130px 1fr; padding: 13px 0; border-top: 1px solid var(--line); font-size: 21px; }
+.cut dt { color: var(--mute); }
+#total { position: absolute; left: 0; right: 0; top: 500px; text-align: center; }
+#total .num { font-size: 330px; font-weight: 300; letter-spacing: -0.055em; line-height: 0.92; white-space: nowrap; }
+#total .cap { margin-top: 30px; display: flex; justify-content: center; gap: 18px; align-items: baseline; font-size: 32px; }
+#total .cap .idx { font-size: 17px; color: rgba(255, 255, 255, 0.38); }
+#total .note { margin-top: 10px; font-size: 27px; color: rgba(255, 255, 255, 0.5); }
+
+/* ---------- S7 three steps over the real dashboard ---------- */
+#s7 { perspective: 2200px; perspective-origin: 30% 50%; }
+#s7 .h { position: absolute; left: 164px; top: 336px; font-size: 114px; }
+#s7 .list { position: absolute; left: 172px; top: 626px; font-size: 27px; color: var(--mute); display: flex; gap: 40px; white-space: nowrap; }
+#s7 .list span b { font-weight: 400; color: rgba(255, 255, 255, 0.38); font-size: 17px; margin-right: 12px; }
+#screen { position: absolute; left: 1090px; top: -140px; width: 1080px; height: 1420px; border-radius: 30px; overflow: hidden; transform-origin: 50% 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 60px 160px rgba(0, 0, 0, 0.8); background: #000; }
+#screen img { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
+#screenFade { position: absolute; inset: 0; background: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.82) 34%, rgba(0, 0, 0, 0) 58%), linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.94) 11%, rgba(0, 0, 0, 0) 26%, rgba(0, 0, 0, 0) 80%, rgba(0, 0, 0, 0.9) 93%, #000 100%); }
+
+/* ---------- S8 end card ---------- */
+#lockup { position: absolute; left: 0; right: 0; top: 232px; display: flex; justify-content: center; align-items: center; gap: 44px; }
+#mark { width: 210px; height: 210px; overflow: visible; }
+#word { font-size: 290px; font-weight: 700; letter-spacing: -0.045em; line-height: 0.9; white-space: nowrap; }
+#word .wm { padding: 0.1em 0.09em 0.12em; margin: -0.1em -0.09em -0.12em; }
+#s8 .h { position: absolute; left: 0; right: 0; top: 566px; text-align: center; font-size: 84px; }
+#s8 .sub { position: absolute; left: 0; right: 0; top: 678px; text-align: center; font-size: 31px; color: var(--mute); }
+#cta { position: absolute; left: 0; right: 0; top: 770px; display: flex; justify-content: center; gap: 18px; }
+.pill { height: 76px; padding: 0 44px; display: grid; place-items: center; border-radius: 999px; font-size: 28px; font-weight: 500; }
+.pill.w { background: #fff; color: #000; }
+.pill.o { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3); }
+#planet { -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent); mask-image: linear-gradient(to bottom, #000 78%, transparent); }

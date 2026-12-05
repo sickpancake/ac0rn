@@ -5,7 +5,7 @@ Pick ONE task, put your name next to it in the team chat, and do it start to fin
 ## Rules for everyone (read once)
 
 1. **Never push to `main`.** Your AI agent makes a branch and opens a pull request (PR). Someone else merges it.
-2. **Never paste passwords or secret keys** into chat, code, GitHub or your AI agent. Secret keys go only into Railway's "Variables" page.
+2. **Never paste passwords or secret keys** into chat, code, GitHub or your AI agent. Paste them only into **Vercel → Project → Settings → Environment Variables**.
 3. Before starting a code task, get the latest code:
    ```bash
    git clone https://github.com/sickpancake/ac0rn.git   # first time only
@@ -17,55 +17,51 @@ Status right now: everything is merged into `main`: API, maths, database (Supaba
 
 ---
 
-## Task 1: Put the app online (Railway) — the teammate with Railway Pro
+## Task 1: Put the app online on Vercel
 
 **Time:** about 45 minutes. **No coding.**
 
-1. Go to railway.com → **New Project** → **Deploy from GitHub repo** → pick `sickpancake/ac0rn`.
-2. That creates one service. Click it → **Settings**:
-   - **Root Directory:** `api`
-   - **Region:** a **US West** region (our database is in Oregon).
-   - Start command and health check are already in `api/railway.json`; leave them alone.
-   - Rename the service to `api`.
-3. `api` service → **Variables** → add:
+1. In Vercel, choose **Add New → Project** and import the GitHub repo `sickpancake/ac0rn`. Name the project `ac0rn-api`. This repo will have two Vercel projects, both on the production branch `main`. Their `vercel.json` files already set the function region to Portland (`pdx1`), near our database in Oregon.
+2. Set **Root Directory** to `api` and **Framework Preset** to **FastAPI**.
+3. In **Environment Variables**, add the values below for **Production**. On the API project, keep **Enable access to System Environment Variables** checked in **Settings → Environment Variables**.
+
    | Name | Value |
    |---|---|
-   | `DATABASE_URL` | Ask the Supabase owner to paste it here themselves: Supabase → **Connect** → **Connection String** → Method **Session pooler** → copy, replace `[YOUR-PASSWORD]` |
-   | `CORS_ORIGINS` | leave empty for now (step 6) |
+   | `DATABASE_URL` | In Supabase, go to **Connect → Connection String → Transaction pooler** (port 6543). Ask the Supabase owner to copy the URI, replace `[YOUR-PASSWORD]` with the database password, and paste it directly into Vercel. |
    | `CLERK_JWKS_URL` | from Task 2 |
    | `CLERK_ISSUER` | from Task 2 |
-   Then **Settings → Networking → Generate Domain**. Write the URL down (e.g. `https://api-xxxx.up.railway.app`).
-   **Check:** open `<that URL>/health` in a browser. You should see `{"ok":true,"demo":false}`.
-4. In the same Railway project: **+ New → GitHub Repo →** `sickpancake/ac0rn` again. Settings:
-   - **Root Directory:** `web`, **Region:** US West, rename it to `web`.
-   - Build command `npm run build`, start command `npm run start` (Railway usually detects these itself).
-5. `web` service → **Variables**:
+
+   Click **Deploy** and save the API URL, for example `https://ac0rn-api.vercel.app`. Use URLs without a trailing slash.
+4. In Vercel, choose **Add New → Project** and import `sickpancake/ac0rn` again. Name this project `ac0rn-web`. Set **Root Directory** to `web` and **Framework Preset** to **Next.js**.
+5. Add these values to **Environment Variables** for **Production**.
+
    | Name | Value |
    |---|---|
-   | `NEXT_PUBLIC_API_URL` | the api URL from step 3 (no slash at the end) |
+   | `NEXT_PUBLIC_API_URL` | the API URL from step 3 |
    | `NEXT_PUBLIC_SUPABASE_URL` | `https://watbrwwqxnfxmmhfzkdj.supabase.co` |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API Keys → **Publishable key** (`sb_publishable_...`) |
    | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | from Task 2 |
    | `CLERK_SECRET_KEY` | from Task 2 (secret — the Clerk owner pastes it here) |
-   Then **Generate Domain** for `web` too.
-6. Go back to `api` → Variables → set `CORS_ORIGINS` to the web URL (e.g. `https://web-xxxx.up.railway.app`, no slash at the end). Both services redeploy.
-7. **Done when:** the web URL opens, you can sign in, and the dashboard shows numbers, not an error. Post both URLs in the team chat.
 
-If a deploy fails: open the failed deploy → **View logs** → screenshot the red lines into the team chat.
+   Click **Deploy** and save the web URL, for example `https://ac0rn-web.vercel.app`.
+6. On `ac0rn-api`, go to **Settings → Environment Variables**, set `CORS_ORIGINS` to the web URL, and redeploy the API from **Deployments**. Open `<api URL>/health` and check that it shows `{"ok":true,"demo":false}`.
+7. Open the web URL, sign in, and check that the dashboard shows numbers. Post both URLs in the team chat.
+
+If a deploy fails, open the failed deployment and look at **Build Logs**. Share the error in the team chat with any passwords or keys removed.
 
 ---
 
 ## Task 2: Clerk login keys — DONE except one copy-paste
 
-The Clerk app `ac0rn` exists. These 3 values are public, so they are written here; put them into Railway:
+The Clerk app `ac0rn` exists. Add these three public values to the matching Vercel projects.
 
-| Railway service | Variable | Value |
+| Vercel project | Variable | Value |
 |---|---|---|
-| `web` | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `pk_test_ZGVlcC1jaXZldC0xNjE4LmNsZXJrLmFjY291bnRzLmRldiQ` |
-| `api` | `CLERK_JWKS_URL` | `https://deep-civet-1618.clerk.accounts.dev/.well-known/jwks.json` |
-| `api` | `CLERK_ISSUER` | `https://deep-civet-1618.clerk.accounts.dev` |
+| `ac0rn-web` | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `pk_test_ZGVlcC1jaXZldC0xNjE4LmNsZXJrLmFjY291bnRzLmRldiQ` |
+| `ac0rn-api` | `CLERK_JWKS_URL` | `https://deep-civet-1618.clerk.accounts.dev/.well-known/jwks.json` |
+| `ac0rn-api` | `CLERK_ISSUER` | `https://deep-civet-1618.clerk.accounts.dev` |
 
-The one secret: the Clerk owner opens dashboard.clerk.com → ac0rn → **Configure → API Keys** → copies the **Secret key** (`sk_test_...`) and pastes it **directly** into Railway `web` → `CLERK_SECRET_KEY`. Never in chat or GitHub.
+The Clerk owner opens dashboard.clerk.com → ac0rn → **Configure → API Keys**, copies the **Secret key** (`sk_test_...`), and pastes it directly into **Vercel → ac0rn-web → Settings → Environment Variables** as `CLERK_SECRET_KEY`.
 
 **Done when:** Task 1's step 7 works with a fresh sign-up.
 

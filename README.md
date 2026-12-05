@@ -32,16 +32,22 @@ cd web && npm install && npm run dev                    # http://localhost:3000
 
 To use real services, copy `api/.env.example` to `api/.env` and `web/.env.example` to `web/.env.local`, then fill in the Clerk and Supabase values. Apply the schema by pasting `supabase/migrations/0001_init.sql` into the Supabase SQL editor (or `supabase db push` with the Supabase CLI).
 
-## Deploy (Railway)
+## Deploy on Vercel
 
-Two services from this repo:
+Import `sickpancake/ac0rn` from GitHub into Vercel twice. Use `main` as the production branch for both projects.
 
-| Service | Root directory | Start command |
+| Project | Root Directory | Framework Preset |
 |---|---|---|
-| api | `api` | `uv run fastapi run app/main.py --port $PORT` |
-| web | `web` | `npm run start` (build: `npm run build`) |
+| `ac0rn-api` | `api` | FastAPI |
+| `ac0rn-web` | `web` | Next.js |
 
-Set the same environment variables as the `.env.example` files. Set `CORS_ORIGINS` on the api to the web service URL, and `NEXT_PUBLIC_API_URL` on web to the api URL.
+Each project's `vercel.json` sets the function region to Portland (`pdx1`), near the database in Oregon. Add production values under **Vercel → Project → Settings → Environment Variables**. Paste passwords and secret keys only into that dashboard. Use URLs without a trailing slash.
+
+1. On `ac0rn-api`, enable access to System Environment Variables and add `DATABASE_URL`, `CLERK_JWKS_URL`, and `CLERK_ISSUER`. Get `DATABASE_URL` from **Supabase → Connect → Connection String → Transaction pooler** (port 6543) and replace `[YOUR-PASSWORD]` with the database password. Deploy the API and copy its URL.
+2. On `ac0rn-web`, set `NEXT_PUBLIC_API_URL` to the API URL. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY`. Deploy the web app and copy its URL.
+3. On `ac0rn-api`, set `CORS_ORIGINS` to the web URL and redeploy the API. Open `<api URL>/health` and check that it shows `{"ok":true,"demo":false}`.
+
+See [Team tasks](docs/TEAM_TASKS.md#task-1-put-the-app-online-on-vercel) for the full setup steps.
 
 ## Data sources and credits
 

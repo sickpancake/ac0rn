@@ -2,7 +2,7 @@
 name = "ac0rn-api"
 version = "0.1.0"
 description = "ac0rn calculation engine and API"
-requires-python = ">=3.13"
+requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi[standard]>=0.165.2",
     "httpx>=0.29.0",

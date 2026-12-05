@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { ArrowUpRight } from "lucide-react";
 import { CategoryBars, ScopeSplit } from "@/components/app/charts";
 import { ErrorState } from "@/components/app/error-state";
@@ -95,6 +95,7 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
   const [year, setYear] = useState(() => bestYear(rows.flatMap((r) => r.acts.map((a) => a.period_start)), new Date().getFullYear() - 1));
   const p = usePortfolio(rows, year);
   const [open, setOpen] = useState<"savings" | "cuts" | null>(null);
+  const [chart, setChart] = useState<ChartKind>("bars");
 
   const picker = years.length > 1 && (
     <label className="flex items-center gap-3 font-mono text-[11px] text-white/40">
@@ -166,12 +167,26 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
 
       <SectionLabel n={1}>Month by month</SectionLabel>
       <Card>
-        <CardHeader>
-          <CardTitle>Emissions by month</CardTitle>
-          <CardDescription>Tonnes CO₂e from the bills entered for {year}, stacked by building</CardDescription>
+        <CardHeader className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <CardTitle>Emissions by month</CardTitle>
+            <CardDescription>Tonnes CO₂e from the bills entered for {year}, {CHART_KINDS[chart].describes}</CardDescription>
+          </div>
+          {months > 0 && (
+            <div role="group" aria-label="Chart type" className="flex gap-1 rounded-full border border-white/15 p-1">
+              {(Object.keys(CHART_KINDS) as ChartKind[]).map((k) => (
+                <button
+                  key={k} type="button" aria-pressed={chart === k} onClick={() => setChart(k)}
+                  className={`rounded-full px-3.5 py-1 text-sm outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50 ${chart === k ? "bg-white text-black" : "text-white/60 hover:text-white"}`}
+                >
+                  {CHART_KINDS[k].label}
+                </button>
+              ))}
+            </div>
+          )}
         </CardHeader>
         <CardContent>
-          {months ? <MonthlyStack entries={entries} year={year} /> : <p className="text-sm text-muted-foreground">No bills entered for {year} yet.</p>}
+          {months ? <MonthlyStack entries={entries} year={year} kind={chart} /> : <p className="text-sm text-muted-foreground">No bills entered for {year} yet.</p>}
         </CardContent>
       </Card>
 
@@ -377,28 +392,47 @@ function FunnelPrompt({ rows }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[]
   );
 }
 
-function MonthlyStack({ entries, year }: { entries: Entry[]; year: number }) {
+/** The ways to draw the monthly chart. Bars and area stack the buildings into a total; lines compare them side by side. */
+const CHART_KINDS = {
+  bars: { label: "Bars", describes: "stacked by building" },
+  lines: { label: "Lines", describes: "one line for each building" },
+  area: { label: "Area", describes: "stacked by building" },
+};
+type ChartKind = keyof typeof CHART_KINDS;
+
+function MonthlyStack({ entries, year, kind }: { entries: Entry[]; year: number; kind: ChartKind }) {
   const shown = entries.filter((e) => e.fp);
   const config = Object.fromEntries(shown.map((e, i) => [`b${i}`, { label: e.b.name, color: SERIES[i % SERIES.length] }])) satisfies ChartConfig;
   const data = MONTHS.map((label, m) => {
     const key = `${year}-${String(m + 1).padStart(2, "0")}`;
     return Object.fromEntries([["label", label], ...shown.map((e, i) => [`b${i}`, e.fp!.by_month.find((x) => x.month === key)?.t ?? 0])]);
   });
-  // Bars, not a smoothed area: a month is a separate reading, and one lone month drew as a misleading hump.
-  const peak = Math.max(0, ...data.map((row) => shown.reduce((sum, _, i) => sum + Number(row[`b${i}`] ?? 0), 0)));
+  // Lines are not stacked, so their axis only has to reach the biggest single building.
+  const peak = Math.max(0, ...data.map((row) => {
+    const values = shown.map((_, i) => Number(row[`b${i}`] ?? 0));
+    return kind === "lines" ? Math.max(0, ...values) : values.reduce((sum, v) => sum + v, 0);
+  }));
   const digits = axisDigits(peak);
+  const Chart = kind === "bars" ? BarChart : kind === "lines" ? LineChart : AreaChart;
   return (
-    <ChartContainer config={config} className="aspect-auto h-72 w-full" role="img" aria-label={`Monthly emissions in ${year} for ${shown.length} buildings`}>
-      <BarChart data={data} margin={{ left: 0, right: 4, top: 8 }} accessibilityLayer>
+    <ChartContainer config={config} className="aspect-auto h-72 w-full" role="img" aria-label={`Monthly emissions in ${year} for ${shown.length} buildings, as ${CHART_KINDS[kind].label.toLowerCase()}`}>
+      <Chart data={data} margin={{ left: 0, right: 8, top: 8 }} accessibilityLayer>
         <CartesianGrid vertical={false} strokeDasharray="3 3" />
         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
         <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => fmt(v, digits)} />
-        <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent formatter={(v, name) => `${config[name as keyof typeof config]?.label}: ${Number(v).toLocaleString("en-CA", { maximumSignificantDigits: 3 })} t`} />} />
+        <ChartTooltip cursor={kind === "bars" ? { fill: "var(--muted)" } : true} content={<ChartTooltipContent formatter={(v, name) => `${config[name as keyof typeof config]?.label}: ${Number(v).toLocaleString("en-CA", { maximumSignificantDigits: 3 })} t`} />} />
         <ChartLegend content={<ChartLegendContent />} />
-        {shown.map((_, i) => (
-          <Bar key={i} dataKey={`b${i}`} stackId="1" fill={`var(--color-b${i})`} radius={i === shown.length - 1 ? [4, 4, 0, 0] : 0} maxBarSize={56} />
-        ))}
-      </BarChart>
+        {/* Straight segments, not smoothed curves: a month is a separate reading and a curve invents values between them. */}
+        {shown.map((_, i) =>
+          kind === "bars" ? (
+            <Bar key={i} dataKey={`b${i}`} stackId="1" fill={`var(--color-b${i})`} radius={i === shown.length - 1 ? [4, 4, 0, 0] : 0} maxBarSize={56} />
+          ) : kind === "lines" ? (
+            <Line key={i} dataKey={`b${i}`} type="linear" stroke={`var(--color-b${i})`} strokeWidth={2} dot={{ r: 3, fill: `var(--color-b${i})` }} activeDot={{ r: 5 }} />
+          ) : (
+            <Area key={i} dataKey={`b${i}`} type="linear" stackId="1" stroke={`var(--color-b${i})`} fill={`var(--color-b${i})`} fillOpacity={0.35} />
+          ),
+        )}
+      </Chart>
     </ChartContainer>
   );
 }

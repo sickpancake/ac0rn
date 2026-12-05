@@ -38,7 +38,7 @@ export default function Privacy() {
       summary={[
         "We only collect what is needed to sign you in and calculate your emissions.",
         "No payment details, no ads, no analytics or tracking cookies, and we never sell your data.",
-        "Your data is stored in the United States (Supabase, Clerk, and Railway).",
+        "Your data is stored in the United States (Supabase, Clerk, and Vercel).",
         "Email us anytime to have your account and data deleted.",
       ]}
       sections={SECTIONS}
@@ -96,7 +96,7 @@ export default function Privacy() {
               "United States (see Clerk's policy for current regions)",
             ],
             [
-              <a key="r" href="https://railway.com/legal/privacy">Railway</a>,
+              <a key="v" href="https://vercel.com/legal/privacy-policy">Vercel</a>,
               "Runs the website and Python API, with short-lived server logs",
               "US West",
             ],

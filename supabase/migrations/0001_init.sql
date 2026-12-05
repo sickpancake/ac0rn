@@ -58,6 +58,9 @@ alter table public.activities enable row level security;
 alter table public.emission_factors enable row level security;
 alter table public.benchmarks enable row level security;
 
+-- Private tables: no browser access at all, even if the project auto-grants new tables.
+revoke all on public.businesses, public.activities from anon, authenticated;
+
 -- Public reference data only.
 grant select on public.emission_factors, public.benchmarks to anon, authenticated;
 create policy "public read factors" on public.emission_factors for select to anon, authenticated using (true);

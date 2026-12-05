@@ -176,11 +176,12 @@ def test_delete_business_removes_it_and_its_activities(client):
     assert len(client.get(f"/api/businesses/{keep}/activities").json()) == 2
 
 
-def test_deleting_the_last_business_brings_the_demos_back(client):
-    for b in client.get("/api/businesses").json():
-        assert client.delete(f"/api/businesses/{b['id']}").status_code == 200
-    again = client.get("/api/businesses").json()
-    assert len(again) == 3 and all("(demo)" in b["name"] for b in again)
+def test_an_account_with_no_buildings_gets_no_sample_data(client):
+    assert client.get("/api/businesses").json() == []
+    bid = client.post("/api/businesses", json=CAFE).json()["id"]
+    assert [b["id"] for b in client.get("/api/businesses").json()] == [bid]
+    assert client.delete(f"/api/businesses/{bid}").status_code == 200
+    assert client.get("/api/businesses").json() == []
 
 
 def test_public_routes(client):
@@ -225,22 +226,6 @@ def test_csv_too_large(client):
         ).status_code
         == 413
     )
-
-
-def test_demo_seed(client):
-    bs = client.get("/api/businesses").json()
-    assert [b["mode"] for b in bs] == [
-        "small_business",
-        "small_business",
-        "large_property",
-    ]
-    for b in bs:
-        acts = client.get(f"/api/businesses/{b['id']}/activities").json()
-        assert {a["scope"] for a in acts} == {1, 2, 3}
-        assert {a["period_start"][:7] for a in acts} == {
-            f"2025-{m:02d}" for m in range(1, 13)
-        }
-    assert len(client.get("/api/businesses").json()) == 3  # seeds once
 
 
 # --- Clerk JWT mode ---------------------------------------------------------------------------
@@ -312,21 +297,14 @@ def test_jwt_required_and_checked(clerk):
         ).status_code
         == 401
     )
-    names = [
-        b["name"] for b in clerk.get("/api/businesses", headers=hdr(token())).json()
-    ]
-    assert len(names) == 3 and all(
-        "(demo)" in n for n in names
-    )  # new account gets the demos
+    assert clerk.get("/api/businesses", headers=hdr(token())).json() == []
 
 
-def test_new_account_onboarding_first_gets_demos_once(clerk):
+def test_new_account_sees_only_its_own_building(clerk):
     h = hdr(token("user_new"))
     assert clerk.post("/api/businesses", json=CAFE, headers=h).status_code == 200
-    assert len(clerk.get("/api/businesses", headers=h).json()) == 4
-    assert (
-        len(clerk.get("/api/businesses", headers=hdr(token("user_other"))).json()) == 3
-    )
+    assert len(clerk.get("/api/businesses", headers=h).json()) == 1
+    assert clerk.get("/api/businesses", headers=hdr(token("user_other"))).json() == []
 
 
 def test_additional_origins_keep_existing_account_access(clerk, monkeypatch):

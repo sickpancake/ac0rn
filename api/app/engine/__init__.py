@@ -14,14 +14,6 @@ from app.engine.core import (
 )
 
 __all__ = [
-    "benchmark",
-    "benchmarks",
-    "detect_mode",
-    "emissions_kg",
-    "factors",
-    "footprint",
-    "parse_csv",
-    "projection",
-    "rank_actions",
-    "scope_of",
+    "benchmark", "benchmarks", "detect_mode", "emissions_kg", "factors", "footprint",
+    "parse_csv", "projection", "rank_actions", "scope_of",
 ]

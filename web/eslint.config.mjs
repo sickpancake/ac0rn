@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Third-party text reader for bill photos (Tesseract), served as-is:
+    "public/ocr/**",
   ]),
 ]);
 

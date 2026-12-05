@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/app/error-state";
 import { Logo } from "@/components/app/logo";
 import { Map } from "@/components/app/map";
 import { BaseUnitHint, UnitSelect } from "@/components/app/unit-select";
+import { BillPhoto } from "@/components/app/bill-photo";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -430,6 +431,14 @@ function BillStep({ id, onSaved }: { id: string; onSaved: () => void }) {
     >
       <Card>
         <CardContent>
+          <BillPhoto
+            className="mb-6"
+            onRead={(r) => {
+              if (r.category) setCategory(r.category);
+              if (r.quantity != null && r.unit) { setQuantity(String(r.quantity)); setUnit(r.unit); }
+              if (r.start && r.end) setDates([r.start, r.end]);
+            }}
+          />
           <form onSubmit={submit} className="flex flex-col gap-6">
             <fieldset className="space-y-2">
               <legend className="text-sm leading-none font-medium">Which bill do you have?</legend>

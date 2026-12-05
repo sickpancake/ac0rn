@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CheckCircle2, Download, Loader2, Upload } from "lucide-react";
+import { BillPhoto } from "@/components/app/bill-photo";
 import { BusinessHeader } from "@/components/app/business-header";
 import { ErrorState } from "@/components/app/error-state";
 import { PageSkeleton } from "@/components/app/page-skeleton";
@@ -112,6 +113,14 @@ function ActivityForm({ b, onSaved }: { b: Business; onSaved: () => void }) {
         <CardDescription>One row per bill. Each category has its own unit; switch to the next unit up if your bills run large.</CardDescription>
       </CardHeader>
       <CardContent>
+        <BillPhoto
+          className="mb-5"
+          onRead={(r) => {
+            if (r.category) { setCategory(r.category); setSub(""); }
+            if (r.quantity != null && r.unit) { setQuantity(String(r.quantity)); setUnit(r.unit); }
+            if (r.start && r.end) setDates([r.start, r.end]);
+          }}
+        />
         <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="category">What is it?</Label>

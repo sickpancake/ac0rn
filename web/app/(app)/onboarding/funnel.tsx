@@ -22,6 +22,7 @@ import type { Business, BusinessType, Category, Mode, SelectedBuilding } from "@
 import { EMPTY_DRAFT, STEPS, buildingArea, clearDraft, lastMonth, loadDraft, parseArea, resolveStep, saveDraft, stepHref, type Draft, type StepId } from "@/lib/funnel";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
+import { APP_HOME } from "@/lib/app-url";
 
 const NO_STORE = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 /** sessionStorage, or nothing when the browser blocks it: the draft then just doesn't survive a refresh. */
@@ -75,9 +76,9 @@ function TopBar({ step }: { step: StepId }) {
   return (
     <header className="shrink-0 border-b bg-sidebar">
       <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <Link href={APP_HOME} className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Logo className="size-6 text-foreground" />
-          <span className="text-lg font-semibold tracking-tight">ac0rn</span>
+          <span className="text-lg font-semibold tracking-tight">Ac0rn</span>
         </Link>
         {usingMock && <span className="hidden rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground sm:inline">Demo data</span>}
         <nav aria-label="Progress" className="ml-auto hidden md:block">

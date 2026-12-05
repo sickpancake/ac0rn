@@ -1,31 +1,73 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
+import type { FeatureCollection, Polygon } from "geojson";
 import { FileSource, PMTiles, TileType } from "pmtiles";
+import boundary from "./oakville-boundary.json" with { type: "json" };
 
 export const BUILDING_ZOOM = 13.5;
-const BUILDING_FADE_START = 13;
-const BUILDING_FADE_END = 14;
+const EXTRUSION_MIN_ZOOM = 13;
+const FULL_EXTRUSION_ZOOM = 14;
 export const PITCH = 45;
 export const BUILDINGS = "oakville-buildings";
-export const GRID = "oakville-grid";
 export const EXTRUSIONS = "oakville-extrusions";
 export const FOOTPRINTS = "oakville-footprints";
 
 export const BUILDING_SCALE = [0, 10, 30, 100, 300];
-export const GRID_SCALE = [0, 100, 300, 1_000, 3_000];
 export const COLORS = ["#655f62", "#976c5d", "#bf7956", "#e39467", "#ffc89b"];
+export const OUTSIDE_OAKVILLE = "outside-oakville";
+export const TOWN_ZOOM = 11;
+const [west, south, east, north] = boundary.bounds;
+export const OAKVILLE_BOUNDS: [number, number, number, number] = [west, south, east, north];
+const area: ExpressionSpecification = ["number", ["get", "area_m2"], 0];
+
+function footprintOpacity(fullZoomOpacity: number): ExpressionSpecification {
+  return ["interpolate", ["linear"], ["zoom"],
+    TOWN_ZOOM, ["interpolate", ["linear"], area, 700, 0, 1800, 1],
+    12.5, ["interpolate", ["linear"], area, 220, 0, 750, 1],
+    EXTRUSION_MIN_ZOOM, 1,
+    FULL_EXTRUSION_ZOOM, fullZoomOpacity];
+}
+
+export const ANGLED_FOOTPRINT_OPACITY = footprintOpacity(0);
+export const FLAT_FOOTPRINT_OPACITY = footprintOpacity(1);
 const SELECTED = "#fff4dc";
 const ANNUAL: ExpressionSpecification = ["number", ["get", "co2_t"], 0];
 
-function colorScale(value: ExpressionSpecification, stops: number[]): ExpressionSpecification {
-  return [
-    "step", value, COLORS[0], stops[1], COLORS[1], stops[2], COLORS[2],
-    stops[3], COLORS[3], stops[4], COLORS[4],
-  ];
-}
-
 const buildingColor: ExpressionSpecification = [
   "case", ["boolean", ["feature-state", "selected"], false], SELECTED,
-  colorScale(["coalesce", ["feature-state", "co2_t"], ANNUAL], BUILDING_SCALE),
+  ["step", ["coalesce", ["feature-state", "co2_t"], ANNUAL],
+    COLORS[0], BUILDING_SCALE[1], COLORS[1], BUILDING_SCALE[2], COLORS[2],
+    BUILDING_SCALE[3], COLORS[3], BUILDING_SCALE[4], COLORS[4]],
+];
+
+const town: Polygon = { type: "Polygon", coordinates: [boundary.ring] };
+const townAndMask: FeatureCollection<Polygon> = {
+  type: "FeatureCollection",
+  features: [
+    { type: "Feature", geometry: town, properties: { area: "town" } },
+    {
+      type: "Feature", properties: { area: "outside" },
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]],
+          boundary.ring.slice().reverse(),
+        ],
+      },
+    },
+  ],
+};
+const BOUNDARY = "oakville-boundary";
+const boundaryLayers: LayerSpecification[] = [
+  {
+    id: OUTSIDE_OAKVILLE, type: "fill", source: BOUNDARY,
+    filter: ["==", ["get", "area"], "outside"],
+    paint: { "fill-color": "#09090a" },
+  },
+  {
+    id: "town-outline", type: "line", source: BOUNDARY,
+    filter: ["==", ["get", "area"], "town"],
+    paint: { "line-color": "#756558", "line-width": 1.25 },
+  },
 ];
 
 const basemapAttribution = [
@@ -56,19 +98,21 @@ const oakville: ExpressionSpecification = ["==", name, "Oakville"];
 const labels: LayerSpecification[] = [
   {
     id: "lake-names", type: "symbol", source: BASE, "source-layer": "water_name", minzoom: 9,
-    filter: ["==", ["geometry-type"], "Point"],
+    filter: ["all", ["==", ["geometry-type"], "Point"], ["within", town]],
     layout: { "text-field": name, "text-font": ["Noto Sans Regular"], "text-size": 13, "text-letter-spacing": 0.09 },
     paint: { "text-color": "#9eb9ce", "text-halo-color": "#21303e", "text-halo-width": 1.5 },
   },
   {
     id: "street-names", type: "symbol", source: BASE, "source-layer": "transportation_name", minzoom: 14,
-    filter: ["match", ["get", "class"], ["primary", "secondary", "tertiary", "minor"], true, false],
+    filter: ["all", ["within", town],
+      ["match", ["get", "class"], ["primary", "secondary", "tertiary", "minor"], true, false]],
     layout: { "symbol-placement": "line", "text-field": name, "text-font": ["Noto Sans Regular"], "text-size": 11 },
     paint: { "text-color": "#cec7c5", "text-halo-color": "#101012", "text-halo-width": 1.5 },
   },
   {
     id: "place-names", type: "symbol", source: BASE, "source-layer": "place",
-    filter: ["match", ["get", "class"], ["city", "town", "suburb", "neighbourhood"], true, false],
+    filter: ["all", ["within", town],
+      ["match", ["get", "class"], ["city", "town", "suburb", "neighbourhood"], true, false]],
     layout: {
       "text-field": name, "text-font": ["Noto Sans Bold"],
       "text-size": ["case", oakville, 17, 13],
@@ -84,8 +128,15 @@ export async function loadArchive(signal: AbortSignal) {
   try {
     const header = await real.getHeader();
     if (header.tileType === TileType.Mvt) {
-      const metadata = await real.getMetadata().catch(() => null);
-      return { archive: real, header, sample: false, overture: /overture/i.test(JSON.stringify(metadata)) };
+      const metadata = await real.getMetadata().catch(() => null) as {
+        vector_layers?: { id: string; minzoom?: number }[];
+      } | null;
+      const minZoom = metadata?.vector_layers?.find((layer) => layer.id === "buildings")?.minzoom;
+      return {
+        archive: real, header, sample: false,
+        minZoom: minZoom === TOWN_ZOOM ? TOWN_ZOOM : EXTRUSION_MIN_ZOOM,
+        overture: /overture/i.test(JSON.stringify(metadata)),
+      };
     }
   } catch {
     // The production archive may be absent before the data pipeline runs.
@@ -97,50 +148,27 @@ export async function loadArchive(signal: AbortSignal) {
   if (!response.ok) throw new Error("Could not load the Oakville sample.");
   const file = new File([await response.blob()], new URL(url, window.location.href).href);
   const archive = new PMTiles(new FileSource(file));
-  return { archive, header: await archive.getHeader(), sample: true, overture: false };
+  return { archive, header: await archive.getHeader(), sample: true, minZoom: EXTRUSION_MIN_ZOOM, overture: false };
 }
 
 export function carbonStyle(
-  { archive, header, overture }: Awaited<ReturnType<typeof loadArchive>>,
+  { archive, header, minZoom, overture }: Awaited<ReturnType<typeof loadArchive>>,
 ): StyleSpecification {
-  const overview: LayerSpecification = {
-    id: GRID, type: "symbol", source: GRID, "source-layer": "grid",
-    minzoom: 9, maxzoom: BUILDING_FADE_END,
-    filter: [">", ANNUAL, 0],
-    layout: {
-      // Point placement anchors the dot inside its grid polygon.
-      "symbol-placement": "point",
-      "text-field": "•",
-      "text-font": ["Noto Sans Bold"],
-      "text-size": ["interpolate", ["linear"], ["zoom"], 9, 7, 11, 11, 13, 24],
-      "text-allow-overlap": true,
-      "text-ignore-placement": true,
-      "text-pitch-alignment": "map",
-    },
-    paint: {
-      "text-color": colorScale(ANNUAL, GRID_SCALE),
-      "text-opacity": ["interpolate", ["linear"], ["zoom"], 9, 0.25, BUILDING_FADE_START, 0.74, BUILDING_FADE_END, 0],
-      "text-halo-color": "#101012",
-      "text-halo-width": 0.8,
-    },
-  };
-  const buildingOpacity: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"],
-    BUILDING_FADE_START, 0, BUILDING_FADE_END, 1];
   const buildings: LayerSpecification[] = [
     {
+      id: FOOTPRINTS, type: "fill", source: BUILDINGS, "source-layer": "buildings",
+      minzoom: minZoom,
+      paint: { "fill-color": buildingColor, "fill-opacity": ANGLED_FOOTPRINT_OPACITY },
+    },
+    {
       id: EXTRUSIONS, type: "fill-extrusion", source: BUILDINGS, "source-layer": "buildings",
-      minzoom: BUILDING_FADE_START,
+      minzoom: EXTRUSION_MIN_ZOOM,
       paint: {
         "fill-extrusion-color": buildingColor,
         "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"],
-          BUILDING_FADE_START, 0, BUILDING_FADE_END, ["number", ["get", "h"], 0]],
-        "fill-extrusion-opacity": buildingOpacity,
+          EXTRUSION_MIN_ZOOM, 0, FULL_EXTRUSION_ZOOM, ["number", ["get", "h"], 0]],
+        "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], EXTRUSION_MIN_ZOOM, 0, FULL_EXTRUSION_ZOOM, 1],
       },
-    },
-    {
-      id: FOOTPRINTS, type: "fill", source: BUILDINGS, "source-layer": "buildings",
-      minzoom: BUILDING_FADE_START, layout: { visibility: "none" },
-      paint: { "fill-color": buildingColor, "fill-outline-color": "#101012", "fill-opacity": buildingOpacity },
     },
   ];
 
@@ -152,10 +180,13 @@ export function carbonStyle(
     version: 8,
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: {
-      [BASE]: { type: "vector", url: "https://tiles.openfreemap.org/planet", attribution: basemapAttribution },
-      [GRID]: { type: "vector", tiles, bounds, minzoom: 9, maxzoom: 13, attribution: credits.join(" | ") },
-      [BUILDINGS]: { type: "vector", tiles, bounds, minzoom: 13, maxzoom: 16, promoteId: "id", attribution: credits.join(" | ") },
+      [BASE]: { type: "vector", url: "https://tiles.openfreemap.org/planet", bounds: OAKVILLE_BOUNDS, attribution: basemapAttribution },
+      [BOUNDARY]: {
+        type: "geojson", data: townAndMask,
+        attribution: '<a href="https://www.arcgis.com/home/item.html?id=16e82f5341f64588b79b1d06cbe8a90e">Boundary © Town of Oakville</a>',
+      },
+      [BUILDINGS]: { type: "vector", tiles, bounds, minzoom: minZoom, maxzoom: 16, promoteId: "id", attribution: credits.join(" | ") },
     },
-    layers: [...baseAreas, overview, roads, ...buildings, ...labels],
+    layers: [...baseAreas, roads, ...buildings, ...boundaryLayers, ...labels],
   };
 }

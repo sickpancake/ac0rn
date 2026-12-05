@@ -29,11 +29,16 @@ def main() -> None:
             zooms[layer].add(t["zoom"])
             biggest[(layer, t["zoom"])] = max(biggest[(layer, t["zoom"])], t["bytes"])
     assert set(zooms) == {"buildings", "grid"}, zooms.keys()
-    assert zooms["buildings"] == {13, 14, 15, 16}, zooms["buildings"]
+    assert zooms["buildings"] == set(range(11, 17)), zooms["buildings"]
     assert zooms["grid"] == {9, 10, 11, 12, 13}, zooms["grid"]
     for layer in ("buildings", "grid"):
         print(f"layer {layer}: zooms {min(zooms[layer])}-{max(zooms[layer])}, biggest tile per zoom (KB):",
               {z: round(b / 1024) for (l, z), b in sorted(biggest.items()) if l == layer})
+
+    for line in decode("-c", "-Z11", "-z12", "-l", "buildings").splitlines():
+        footprint = json.loads(line.rstrip(","))
+        assert footprint["geometry"]["type"] in {"Polygon", "MultiPolygon"}, footprint
+        assert footprint["properties"]["area_m2"] >= 200, footprint
 
     buildings, h_src = {}, defaultdict(int)
     for line in decode("-c", "-z16", "-Z16", "-l", "buildings").splitlines():

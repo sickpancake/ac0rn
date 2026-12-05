@@ -1,6 +1,6 @@
 # data/ — Oakville building tiles
 
-Builds `web/public/data/oakville.pmtiles` (about 7.4 MB): every Town of Oakville building footprint with a height, a use guess and an estimated CO2 figure, plus a 250 m grid for zoomed-out views. The layer and property names follow "Map tiles" in `docs/CONTRACTS.md`.
+Builds `web/public/data/oakville.pmtiles` (about 8 MB): every Town of Oakville building footprint with a height, a use guess and an estimated CO2 figure, plus a 250 m grid for aggregate analysis. The layer and property names follow "Map tiles" in `docs/CONTRACTS.md`.
 
 ## Re-run
 
@@ -28,7 +28,7 @@ To pull fresh source data, delete the matching file or folder in `data/raw/`.
 3. **Use** (`use`): guessed from OSM `building`, `amenity`, `shop` and `tourism` tags, then the Overture class and subtype, mapped to the contract business types. Houses, and anything without tags (about 90% of buildings), are `unknown`.
 4. **CO2**: `co2_t = area_m2 × floors × kg_m2 / 1000`, where `kg_m2` comes from `intensity_by_use.json`.
 5. **Grid**: 250 m cells in UTM 17N (EPSG:32617). Each cell has `co2_t` (sum) and `n` (building count), assigned by each building's centroid.
-6. **Tiles**: tippecanoe writes `buildings` at z13–16 (detail 10 below z16 and 12 at z16; no feature or tile-size dropping) and `grid` at z9–13, then tile-join merges them. The largest tile is 164 KB, at z13.
+6. **Tiles**: tippecanoe writes `buildings` at z13–16 (detail 10 below z16 and 12 at z16; no feature or tile-size dropping) and `grid` at z9–13. It adds simplified footprints for buildings ≥200 m² at z11–12 so the wider view stays lightweight, then tile-join merges the layers.
 
 ## Intensity table (`intensity_by_use.json`)
 
@@ -65,9 +65,12 @@ The Town's Community Energy Plan analytical report (https://www.oakville.ca/getm
 | Data | Licence | Attribution |
 |---|---|---|
 | Town of Oakville Buildings3D footprints (https://services5.arcgis.com/QJebCdoMf4PF8fJP/arcgis/rest/services/Buildings3D/FeatureServer/0) | Open Government Licence – Town of Oakville | "Buildings © Town of Oakville (Open Government Licence)" |
+| [Town of Oakville municipal boundary](https://www.arcgis.com/home/item.html?id=16e82f5341f64588b79b1d06cbe8a90e) | Open Government Licence – Town of Oakville | “Boundary © Town of Oakville” |
 | OpenStreetMap via Overpass API (heights, building tags) | ODbL 1.0 | "© OpenStreetMap contributors" |
 | Overture Maps buildings, release 2026-11-18.0 (includes OSM and Microsoft ML Buildings) | ODbL 1.0 | "© Overture Maps Foundation" |
 | NRCan Comprehensive Energy Use Database | Open Government Licence – Canada | "Contains information licensed under the Open Government Licence – Canada" |
 | ECCC Emission Factors and Reference Values v4.0 | Open Government Licence – Canada | as above |
+
+The map mask uses the `Town_Boundary` GeoJSON in EPSG:4326, simplified by the service with `maxAllowableOffset=0.00003` and rounded to five decimal places. The boundary is stored in `web/components/map/oakville-boundary.json`.
 
 The heights and use guesses come from ODbL data, so the tiles are a derived database under ODbL. Keep the attribution lines above on the map (they are also in the PMTiles `attribution` metadata). No Google Maps data is used.

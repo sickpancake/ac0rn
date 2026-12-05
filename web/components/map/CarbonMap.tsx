@@ -8,8 +8,8 @@ import type { CarbonMapProps, SelectedBuilding } from "@/lib/contracts";
 import MapViewport from "./MapViewport";
 import styles from "./map.module.css";
 import {
-  BUILDING_SCALE, BUILDING_ZOOM, BUILDINGS, carbonStyle, COLORS,
-  EXTRUSIONS, FOOTPRINTS, GRID, GRID_SCALE, loadArchive, PITCH,
+  ANGLED_FOOTPRINT_OPACITY, BUILDING_SCALE, BUILDING_ZOOM, BUILDINGS, carbonStyle, COLORS,
+  EXTRUSIONS, FLAT_FOOTPRINT_OPACITY, FOOTPRINTS, loadArchive, OAKVILLE_BOUNDS, OUTSIDE_OAKVILLE, PITCH,
 } from "./map-style";
 import { monitorFrameRate, softwareRenderer } from "./performance";
 
@@ -52,7 +52,6 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
     sample: boolean;
     debug: boolean;
   }>();
-  const [showOverview, setShowOverview] = useState(false);
   const [error, setError] = useState<string>();
   const previousState = useRef<{ ready: number; selectedId: CarbonMapProps["selectedId"]; overrides: CarbonMapProps["overrides"] }>({
     ready: 0, selectedId: null, overrides: undefined,
@@ -65,7 +64,7 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
     setMode(enabled ? "3D" : "2D");
     if (map.getLayer(EXTRUSIONS)) {
       map.setLayoutProperty(EXTRUSIONS, "visibility", enabled ? "visible" : "none");
-      map.setLayoutProperty(FOOTPRINTS, "visibility", enabled ? "none" : "visible");
+      map.setPaintProperty(FOOTPRINTS, "fill-opacity", enabled ? ANGLED_FOOTPRINT_OPACITY : FLAT_FOOTPRINT_OPACITY);
     }
     map.setMaxPitch(enabled ? PITCH : 0);
     if (enabled && map.getPitch() === 0) map.jumpTo({ pitch: PITCH });
@@ -90,7 +89,8 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
           zoom: 15,
           pitch: PITCH,
           maxPitch: PITCH,
-          minZoom: 9,
+          minZoom: archive.minZoom,
+          maxBounds: OAKVILLE_BOUNDS,
           pitchWithRotate: false,
           touchPitch: false,
           attributionControl: { compact: true },
@@ -108,12 +108,12 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
     const software = softwareRenderer(map.getCanvas());
     if (software && !manualMode.current) updateMode(map, false);
 
-    const buildingLayer = () => is3D.current ? EXTRUSIONS : FOOTPRINTS;
-    const activeLayer = () => map.getZoom() < BUILDING_ZOOM ? GRID : buildingLayer();
+    const buildingLayer = () => is3D.current && map.getZoom() >= BUILDING_ZOOM ? EXTRUSIONS : FOOTPRINTS;
     const hovered = (event: MapMouseEvent) => {
       const layer = buildingLayer();
       if (map.getZoom() < BUILDING_ZOOM || !map.getLayer(layer)) return;
-      return map.queryRenderedFeatures(event.point, { layers: [layer] })[0];
+      const feature = map.queryRenderedFeatures(event.point, { layers: [OUTSIDE_OAKVILLE, layer] })[0];
+      if (feature?.layer.id === layer) return feature;
     };
     const popup = new Popup({ closeButton: false, closeOnClick: false, className: styles.tooltip, offset: 12 });
     let hoverText = "";
@@ -127,7 +127,6 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
       updateMode(map, is3D.current);
       setReady((revision) => revision + 1);
     });
-    map.on("zoom", () => setShowOverview(map.getZoom() < BUILDING_ZOOM));
     map.on("click", (event) => {
       const feature = hovered(event);
       const building = feature && buildingDetails(map, feature, event);
@@ -163,7 +162,7 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
       onSlow: () => updateMode(map, false),
       onUpdate(fps, fallback) {
         if (!debugText.current) return;
-        const layer = activeLayer();
+        const layer = buildingLayer();
         const count = map.getLayer(layer) ? map.queryRenderedFeatures({ layers: [layer] }).length : 0;
         const reason = manualMode.current ? "" : software ? "\nAuto 2D · software WebGL" :
           fallback == null ? "" : `\nAuto 2D · ${fallback.toFixed(1)} FPS in 3D`;
@@ -210,7 +209,6 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
     else map.flyTo(camera);
   }, [ready, lng, lat, zoom]);
 
-  const scale = showOverview ? GRID_SCALE : BUILDING_SCALE;
   return (
     <MapViewport label="Oakville carbon map" className={className} options={data?.options} error={error} onMount={mount}>
       <div className={styles.mode} role="group" aria-label="Map display mode">
@@ -225,12 +223,12 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
         ))}
       </div>
       {ready > 0 && <aside aria-label="Emissions legend" className={styles.legend}>
-        <p>{showOverview ? "Area totals" : "Per building"} · t CO₂e/yr</p>
-        <div className={styles.scale} data-overview={showOverview}>
-          {scale.map((value, i) => (
+        <p>Per building · t CO₂e/yr</p>
+        <div className={styles.scale}>
+          {BUILDING_SCALE.map((value, i) => (
             <span key={value}>
               <i aria-hidden style={{ backgroundColor: COLORS[i] }} />
-              {format.format(value)}{i === scale.length - 1 && "+"}
+              {format.format(value)}{i === BUILDING_SCALE.length - 1 && "+"}
             </span>
           ))}
         </div>

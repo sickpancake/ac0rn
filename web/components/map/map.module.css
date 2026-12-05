@@ -104,13 +104,6 @@
   border-radius: 2px;
 }
 
-.scale[data-overview="true"] i {
-  width: 7px;
-  height: 7px;
-  margin-inline: auto;
-  border-radius: 50%;
-}
-
 .viewport :global(.maplibregl-ctrl-top-left .maplibregl-ctrl) {
   margin: 12px 0 0 12px;
 }

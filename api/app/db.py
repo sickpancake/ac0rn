@@ -20,6 +20,7 @@ from sqlalchemy import (
     create_engine,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+from sqlalchemy.pool import NullPool
 
 SQLITE_PATH = Path(__file__).resolve().parents[1] / "ac0rn.db"
 
@@ -94,7 +95,18 @@ class BenchmarkRow(Base):
 
 def database_url() -> str:
     url = os.getenv("DATABASE_URL")
+    if os.getenv("CLERK_JWKS_URL") and (
+        not url
+        or not url.startswith(("postgres://", "postgresql://", "postgresql+psycopg://"))
+    ):
+        raise RuntimeError("Signed-in accounts require a Postgres DATABASE_URL")
     if not url:
+        if "VERCEL" in os.environ:
+            raise RuntimeError(
+                "Add DATABASE_URL in Vercel → Project → Settings → Environment Variables. "
+                "Use the Supabase Transaction pooler connection string from "
+                "Supabase → Connect → Connection String → Transaction pooler (port 6543)."
+            )
         return f"sqlite:///{SQLITE_PATH}"
     # Supabase hands out postgres:// or postgresql:// URIs; SQLAlchemy needs the psycopg 3 driver named.
     for prefix in ("postgres://", "postgresql://"):
@@ -110,9 +122,9 @@ def make_engine(url: str):
             eng
         )  # Postgres schema comes from supabase/migrations instead
         return eng
-    # prepare_threshold=None: the Supabase transaction pooler (pgbouncer) breaks prepared statements.
+    # Supabase's transaction pooler manages connections and doesn't support prepared statements.
     return create_engine(
-        url, pool_pre_ping=True, connect_args={"prepare_threshold": None}
+        url, poolclass=NullPool, connect_args={"prepare_threshold": None}
     )
 
 

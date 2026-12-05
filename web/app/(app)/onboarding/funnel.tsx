@@ -81,7 +81,7 @@ function TopBar({ step }: { step: StepId }) {
           <Logo className="size-6 text-foreground" />
           <span className="text-lg font-semibold tracking-tight">Ac0rn</span>
         </Link>
-        {usingMock && <span className="hidden rounded-full border border-white/20 px-2 py-0.5 font-mono text-[11px] text-white/60 sm:inline">Demo data</span>}
+        {usingMock && <span className="hidden rounded-full border border-white/20 px-2 py-0.5 font-mono text-[11px] text-white/60 sm:inline">Browser-only demo</span>}
         <nav aria-label="Progress" className="ml-auto hidden md:block">
           <ol className="flex items-center gap-2 text-sm">
             {STEPS.map((s, i) => {

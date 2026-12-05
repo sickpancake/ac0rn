@@ -30,7 +30,7 @@ export function DashboardNav() {
           <Logo className="size-6 text-foreground" />
           <span className="text-lg font-semibold tracking-tight">Ac0rn</span>
         </Link>
-        {usingMock && <span className="ml-auto rounded-full border border-white/20 px-2 py-0.5 font-mono text-[11px] text-white/60">Demo data</span>}
+        {usingMock && <span className="ml-auto rounded-full border border-white/20 px-2 py-0.5 font-mono text-[11px] text-white/60">Browser-only demo</span>}
         {clerkEnabled && <div className="ml-auto md:hidden"><UserButton /></div>}
       </div>
       <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-1 md:flex-col md:overflow-visible md:pb-4">

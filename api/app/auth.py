@@ -5,7 +5,7 @@ from functools import lru_cache
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 DEMO_USER = "demo-user"
@@ -13,11 +13,9 @@ bearer = HTTPBearer(auto_error=False)
 
 
 def cors_origins() -> list[str]:
-    return [
-        o.strip()
-        for o in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
-        if o.strip()
-    ]
+    existing = os.getenv("CORS_ORIGINS", "http://localhost:3000")
+    additional = os.getenv("CORS_ADDITIONAL_ORIGINS", "")
+    return [o.strip() for o in f"{existing},{additional}".split(",") if o.strip()]
 
 
 @lru_cache
@@ -55,8 +53,18 @@ def verify(token: str) -> str:
 
 def current_user(
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    response: Response,
 ) -> str:
+    response.headers["Cache-Control"] = "private, no-store"
     if not os.getenv("CLERK_JWKS_URL"):
+        if "VERCEL" in os.environ:  # fail closed: never share one demo account online
+            raise HTTPException(
+                500,
+                "Add CLERK_JWKS_URL and CLERK_ISSUER in Vercel → Project → Settings → "
+                "Environment Variables (values in docs/TEAM_TASKS.md, Task 2).",
+            )
+        if creds is not None:
+            raise HTTPException(503, "Account storage is unavailable in demo mode")
         return DEMO_USER
     if creds is None:
         raise HTTPException(401, "Missing bearer token")

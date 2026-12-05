@@ -5,6 +5,7 @@ import type {
   Activity,
   Benchmark,
   BenchmarkRow,
+  BrowserBuilding,
   Business,
   BusinessCreate,
   BusinessType,
@@ -16,30 +17,35 @@ import type {
 } from "./contracts";
 import { mockApi } from "./mock";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
-export const clerkEnabled = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-/** No API URL configured: run on the in-browser mock so the demo never breaks. */
-export const usingMock = !API_URL;
+export const API_URL = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") ?? "";
+const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+export const clerkEnabled = !!clerkKey;
+export const clerkDevelopment = clerkKey?.startsWith("pk_test_") ?? false;
+export const usingMock = !clerkEnabled && !API_URL;
 
 export class ApiError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-  ) {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
     super(message);
+    this.status = status;
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, getSessionToken = getToken): Promise<T> {
+  if (!API_URL) {
+    throw new ApiError("Account storage is unavailable. Contact Ac0rn support if this persists.", 503);
+  }
   const headers = new Headers(init.headers);
-  if (clerkEnabled && typeof window !== "undefined") {
-    const token = await getToken().catch(() => null);
-    if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (clerkEnabled && path.startsWith("/api/businesses")) {
+    const token = await getSessionToken().catch(() => null);
+    if (!token) throw new ApiError("Please sign in again.", 401);
+    headers.set("Authorization", `Bearer ${token}`);
   }
   if (typeof init.body === "string") headers.set("Content-Type", "application/json");
   let res: Response;
   try {
-    res = await fetch(API_URL + path, { ...init, headers });
+    res = await fetch(API_URL + path, { ...init, headers, cache: "no-store" });
   } catch {
     throw new ApiError(`Can't reach the ac0rn API at ${API_URL}. Check that it is running.`, 0);
   }
@@ -50,7 +56,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       typeof detail === "string"
         ? detail
         : Array.isArray(detail)
-          ? detail.map((d: { msg?: string }) => d.msg).join("; ")
+          ? detail.map((d: { msg?: string; message?: string }) => d.msg ?? d.message).join("; ")
           : res.status === 401
             ? "Please sign in again."
             : res.status === 404
@@ -98,3 +104,10 @@ const httpApi = {
 
 export type Api = typeof httpApi;
 export const api: Api = usingMock ? mockApi : httpApi;
+
+export function recoverBrowserBuilding({ id, business, activities }: BrowserBuilding, getSessionToken: () => Promise<string | null>) {
+  return request<Business>(`/api/businesses/import/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify({ business, activities }),
+  }, getSessionToken);
+}

@@ -15,8 +15,8 @@ export function SiteHeader() {
           <span className="font-[family-name:var(--font-host-grotesk)] text-lg font-semibold tracking-tight">Ac0rn</span>
         </Link>
         {usingMock && (
-          <span className="hidden rounded-full border border-white/20 px-2 py-0.5 font-mono text-[11px] text-white/60 sm:inline" title="NEXT_PUBLIC_API_URL is not set, so data lives in this browser only.">
-            Demo data
+          <span className="hidden rounded-full border border-white/20 px-2 py-0.5 font-mono text-[11px] text-white/60 sm:inline" title="Entries stay in this browser.">
+            Browser-only demo
           </span>
         )}
         <nav aria-label="Main" className="ml-auto flex items-center gap-1 text-sm">

@@ -301,6 +301,20 @@ def test_new_account_onboarding_first_gets_demos_once(clerk):
     )
 
 
+def test_additional_origins_keep_existing_account_access(clerk, monkeypatch):
+    primary = "https://primary.example"
+    legacy = "https://legacy.example"
+    monkeypatch.setenv("CORS_ORIGINS", primary)
+    monkeypatch.setenv("CORS_ADDITIONAL_ORIGINS", f" {legacy}, ")
+    assert auth.cors_origins() == [primary, legacy]
+    for origin in (primary, legacy):
+        response = clerk.get("/api/businesses", headers=hdr(token(azp=origin)))
+        assert response.status_code == 200
+    assert clerk.get(
+        "/api/businesses", headers=hdr(token(azp="https://unlisted.example"))
+    ).status_code == 401
+
+
 def test_buildings_and_bills_survive_a_new_session(clerk):
     first = hdr(token(sid="session_one"))
     building = {**CAFE, "building_id": "oakville-123"}

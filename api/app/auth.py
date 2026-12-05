@@ -13,11 +13,9 @@ bearer = HTTPBearer(auto_error=False)
 
 
 def cors_origins() -> list[str]:
-    return [
-        o.strip()
-        for o in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
-        if o.strip()
-    ]
+    existing = os.getenv("CORS_ORIGINS", "http://localhost:3000")
+    additional = os.getenv("CORS_ADDITIONAL_ORIGINS", "")
+    return [o.strip() for o in f"{existing},{additional}".split(",") if o.strip()]
 
 
 @lru_cache

@@ -94,6 +94,7 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
   // Open on the year with the most bills. Opening on the newest year hid a full year of data behind one recent bill.
   const [year, setYear] = useState(() => bestYear(rows.flatMap((r) => r.acts.map((a) => a.period_start)), new Date().getFullYear() - 1));
   const p = usePortfolio(rows, year);
+  const [showSavings, setShowSavings] = useState(false);
 
   const picker = years.length > 1 && (
     <label className="flex items-center gap-3 font-mono text-[11px] text-white/40">
@@ -137,8 +138,14 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
     <Page actions={picker} sub={`Your ${entries.length === 1 ? "building" : `${fmt(entries.length)} buildings`} in ${year}.`}>
       <FunnelPrompt rows={rows} />
       <StatRow aria-label="Summary" className="sm:grid-cols-2 sm:[&>*:nth-child(2)]:border-t-0 sm:[&>*:nth-child(even)]:border-l xl:grid-cols-4 xl:[&>*]:border-t-0 xl:[&>*+*]:border-l">
-        {stats.map((s, i) => <StatCell key={s.label} n={i + 1} label={s.label} value={s.value} unit={s.unit} note={s.note} />)}
+        {stats.map((s, i) => (
+          <StatCell
+            key={s.label} n={i + 1} label={s.label} value={s.value} unit={s.unit} note={s.note}
+            toggle={i === 2 && saving.length ? { open: showSavings, onToggle: () => setShowSavings((v) => !v), controls: "savings-breakdown", hint: "See how" } : undefined}
+          />
+        ))}
       </StatRow>
+      {showSavings && saving.length > 0 && <SavingsBreakdown actions={saving} total={savings} year={year} />}
       {(estimated || otherYears.length > 0) && (
         <p className="-mt-4 text-sm text-white/45">
           {estimated && "Where a building has only part of a year of hydro or gas bills, its total is scaled to twelve months; each building's page shows how. "}
@@ -238,6 +245,51 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
       <SectionLabel n={4}>Latest bills</SectionLabel>
       <RecentActivity entries={entries} />
     </Page>
+  );
+}
+
+type Saving = Entry["actions"][number] & { building: Entry["b"] };
+
+/** Every action behind the "could save a year" figure, biggest saving first, so the rows add up to the headline. */
+function SavingsBreakdown({ actions, total, year }: { actions: Saving[]; total: number; year: number }) {
+  const sorted = [...actions].sort((x, y) => y.annual_savings_cad - x.annual_savings_cad);
+  const upfront = sorted.reduce((s, a) => s + a.upfront_cost_cad, 0);
+  return (
+    <section id="savings-breakdown" aria-labelledby="savings-title" className="-mt-4 rounded-2xl bg-card p-5 ring-1 ring-white/10 sm:p-6">
+      <h2 id="savings-title" className="text-xl font-medium tracking-[-0.02em]">
+        How you could save {fmtCad(total)} a year. <span className="text-white/40">{plural(sorted.length, "action")}, biggest first.</span>
+      </h2>
+      <p className="mt-2 max-w-3xl text-sm text-white/60">
+        Each is an estimate from your {year} bills, and together they would cost about {fmtCad(upfront)} up front, before rebates. Open a building for its full plan and sources.
+      </p>
+      <ol className="mt-5 divide-y divide-white/10 border-y border-white/10">
+        {sorted.map((a, i) => (
+          <li key={`${a.building.id}/${a.id}`} className="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[1fr_auto]">
+            <div className="min-w-0">
+              <p className="font-medium">
+                <span className="mr-2 font-mono text-[11px] font-normal text-white/35">[{String(i + 1).padStart(2, "0")}]</span>
+                {a.title}
+              </p>
+              <p className="mt-1 text-sm text-white/60">
+                At{" "}
+                <Link href={`/b/${a.building.id}`} className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">{a.building.name}</Link>
+                . {a.upfront_cost_cad > 0 ? `About ${fmtCad(a.upfront_cost_cad)} up front` : "No upfront cost"}
+                {a.payback_years != null && a.upfront_cost_cad > 0 ? `, pays back in ${fmt(a.payback_years, 1)} years` : ""}, cuts {fmtT(a.reduction_t_per_year)} t a year.
+              </p>
+              {a.first_step && <p className="mt-1 text-sm text-white/60"><span className="font-mono text-[11px] text-white/40">First step</span> {a.first_step}</p>}
+            </div>
+            <p className="text-2xl leading-none font-light tracking-[-0.03em] tabular-nums sm:text-right">
+              {fmtCad(a.annual_savings_cad)}
+              <span className="ml-1.5 text-xs tracking-normal text-white/40">a year</span>
+            </p>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 flex items-baseline justify-between gap-4 text-sm">
+        <span className="text-white/60">Total</span>
+        <span className="text-2xl leading-none font-light tracking-[-0.03em] tabular-nums">{fmtCad(total)}<span className="ml-1.5 text-xs tracking-normal text-white/40">a year</span></span>
+      </p>
+    </section>
   );
 }
 

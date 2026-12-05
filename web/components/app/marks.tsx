@@ -58,10 +58,24 @@ export function StatRow({ children, className, ...rest }: { children: ReactNode;
   );
 }
 
-/** One cell of a StatRow: a big light number, its unit fainter, an indexed label and a note. Children replace the number. */
-export function StatCell({ n, label, value, unit, note, children, className }: { n: number; label: ReactNode; value?: ReactNode; unit?: string; note?: ReactNode; children?: ReactNode; className?: string }) {
+type Toggle = { open: boolean; onToggle: () => void; controls: string; hint: string };
+
+/**
+ * One cell of a StatRow: a big light number, its unit fainter, an indexed label and a note. Children replace the number.
+ * With `toggle` the whole cell is a button that opens or closes the panel it names.
+ */
+export function StatCell({ n, label, value, unit, note, children, className, toggle }: { n: number; label: ReactNode; value?: ReactNode; unit?: string; note?: ReactNode; children?: ReactNode; className?: string; toggle?: Toggle }) {
+  const Tag = toggle ? "button" : "div";
   return (
-    <div className={cn("relative flex flex-col justify-between gap-6 px-1 py-6 sm:px-6", className)}>
+    <Tag
+      {...(toggle ? { type: "button" as const, onClick: toggle.onToggle, "aria-expanded": toggle.open, "aria-controls": toggle.controls } : {})}
+      className={cn(
+        "relative flex flex-col justify-between gap-6 px-1 py-6 text-left sm:px-6",
+        toggle && "group cursor-pointer outline-none transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.06]",
+        toggle?.open && "bg-white/[0.04]",
+        className,
+      )}
+    >
       <Corners />
       {children ?? (
         <p className="text-[clamp(2.4rem,4.2vw,3.6rem)] leading-none font-light tracking-[-0.05em] tabular-nums">
@@ -75,7 +89,12 @@ export function StatCell({ n, label, value, unit, note, children, className }: {
           <span className="text-white/85">{label}</span>
         </p>
         {note && <p className="mt-1 pl-[2.6rem] text-sm text-white/45">{note}</p>}
+        {toggle && (
+          <p className="mt-3 pl-[2.6rem] text-sm text-white underline decoration-white/30 underline-offset-4 group-hover:decoration-white">
+            {toggle.open ? "Hide" : toggle.hint} <span aria-hidden>{toggle.open ? "↑" : "↓"}</span>
+          </p>
+        )}
       </div>
-    </div>
+    </Tag>
   );
 }

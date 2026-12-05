@@ -86,3 +86,36 @@ export type CarbonMapProps = {
   flyTo?: { lng: number; lat: number; zoom?: number } | null;
   className?: string;
 };
+
+// GET /api/factors returns rows of both engine data files.
+export type EmissionFactor = {
+  category: Category;
+  subcategory: string | null;
+  unit: string;
+  kg_co2e_per_unit: number;
+  scope: Scope;
+  source: string;
+  source_url: string | null;
+  year: number | null;
+};
+export type SpendFactor = {
+  subcategory: string;
+  label: string;
+  kg_co2e_per_cad: number;
+  source: string;
+  source_url: string | null;
+  year: number | null;
+};
+export type FactorRow = EmissionFactor | SpendFactor;
+export type BenchmarkRow = {
+  property_type: string;
+  n: number;
+  p10: number | null;
+  p25: number | null;
+  median: number;
+  p75: number | null;
+  p90: number | null;
+  unit: "kg_m2";
+  source: string;
+  year: number | null;
+};

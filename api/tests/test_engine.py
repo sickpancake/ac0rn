@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from app.engine import (
@@ -101,6 +104,70 @@ def test_footprint_splits_periods_across_years():
     assert footprint(acts, 2025, None)["intensity_kg_m2"] is None
 
 
+def test_full_year_is_off_by_default():
+    fp = footprint([act("electricity", 3000, "kWh", start="2025-01-01", end="2025-01-31")], 2025, 100)
+    assert fp["estimate"] is None and fp["total_t"] == pytest.approx(0.219)
+
+
+def test_full_year_scales_one_hydro_bill_by_days():
+    fp = footprint([act("electricity", 3000, "kWh", start="2025-01-01", end="2025-01-31")], 2025, 100, full_year=True)
+    # 3,000 kWh * 0.073 = 219 kg over 31 of 365 days -> 2,578.5 kg a year
+    assert fp["total_t"] == pytest.approx(2.579, abs=0.001)
+    assert fp["by_scope"]["2"] == fp["by_category"][0]["t"] == fp["total_t"]
+    assert fp["intensity_kg_m2"] == pytest.approx(25.79, abs=0.01)
+    assert fp["estimate"]["entered_t"] == 0.219
+    assert fp["estimate"]["scaled"] == [{"category": "electricity", "days": 31, "entered_t": 0.219, "t": 2.579}]
+    assert any("Climate Normals" in s for s in fp["estimate"]["sources"])
+    # the month-by-month chart must keep showing only what was entered
+    assert sum(m["t"] for m in fp["by_month"]) == pytest.approx(0.219) and fp["by_month"][1]["t"] == 0
+
+
+def test_full_year_gas_follows_heating_degree_days():
+    def year_t(start, end):
+        return footprint([act("natural_gas", 1000, "m3", start=start, end=end)], 2025, 100, full_year=True)["total_t"]
+    # 1,000 m3 = 1.931 t. January holds 30% * 31/365 (steady use) + 70% * 711.1/3751.3 (heating) of a year's gas;
+    # July holds 30% * 31/365 + 70% * 3.8/3751.3. The same bill means a much bigger year if it is a summer bill.
+    assert year_t("2025-01-01", "2025-01-31") == pytest.approx(1.931311 / (0.3 * 31 / 365 + 0.7 * 711.1 / 3751.3), abs=0.002)
+    assert year_t("2025-07-01", "2025-07-31") == pytest.approx(1.931311 / (0.3 * 31 / 365 + 0.7 * 3.8 / 3751.3), abs=0.002)
+    assert year_t("2025-01-01", "2025-12-31") == pytest.approx(1.931, abs=0.001)
+
+
+def test_full_year_counts_overlapping_bills_once_and_splits_years():
+    acts = [
+        act("electricity", 1000, "kWh", start="2025-01-01", end="2025-01-31"),
+        act("electricity", 1000, "kWh", start="2025-01-16", end="2025-02-15"),  # 16 days overlap January
+        act("electricity", 1000, "kWh", start="2024-12-17", end="2025-01-15"),  # 15 of 30 days in 2025, all overlap
+    ]
+    fp = footprint(acts, 2025, None, full_year=True)
+    entered = (1000 + 1000 + 500) * 0.073
+    assert fp["estimate"]["scaled"][0]["days"] == 46  # Jan 1 to Feb 15
+    assert fp["total_t"] == pytest.approx(entered * 365 / 46 / 1000, abs=0.002)
+
+
+def test_full_year_leaves_whole_years_and_one_off_categories_alone():
+    acts = [
+        act("electricity", 40000, "kWh"),
+        act("refrigerant", 3, "kg", "R-404A", start="2025-06-01", end="2025-06-30"),
+        act("purchased_goods", 9000, "CAD", "food_and_beverage", start="2025-03-01", end="2025-03-31"),
+    ]
+    assert footprint(acts, 2025, 200, full_year=True) == footprint(acts, 2025, 200)
+    mixed = footprint(acts[1:] + [act("electricity", 3000, "kWh", start="2025-01-01", end="2025-01-31")], 2025, 200, full_year=True)
+    assert [r["category"] for r in mixed["estimate"]["scaled"]] == ["electricity"]
+    plain = footprint(acts[1:], 2025, 200)
+    assert mixed["total_t"] == pytest.approx(plain["total_t"] + 2.579, abs=0.002)
+
+
+def test_full_year_feeds_actions_and_benchmark_once():
+    part = [act("electricity", 10000, "kWh", start="2025-01-01", end="2025-03-31")]
+    biz = {"business_type": "retail", "floor_area_m2": 100}
+    fp = footprint(part, 2025, 100, full_year=True)
+    # 730 kg over 90 days -> 2,960.6 kg a year -> 29.6 kg/m2; not multiplied again by the benchmark's own 12/3
+    assert benchmark(fp, biz)["intensity_kg_m2"] == pytest.approx(29.61, abs=0.01)
+    led = next(a for a in rank_actions(fp, biz) if a["id"] == "led_lighting")
+    # 15% of 10,000 * 365/90 kWh = 6,083 kWh -> $730 a year, 0.444 t
+    assert led["annual_savings_cad"] == 730 and led["reduction_t_per_year"] == pytest.approx(0.444, abs=0.001)
+
+
 def small_office():
     # 200 m2 office: 40,000 kWh (2.92 t) and 5,000 m3 gas (9.657 t)
     acts = [act("electricity", 40000, "kWh"), act("natural_gas", 5000, "m3")]
@@ -132,7 +199,8 @@ def test_rank_actions_order_and_relevance():
     assert hp["reduction_t_per_year"] == pytest.approx(5.909, abs=0.002)
     for a in ranked:
         assert set(a) == {"id", "title", "description", "scope", "reduction_t_per_year", "upfront_cost_cad",
-                          "annual_savings_cad", "cost_per_tonne_cad", "payback_years", "incentives"}
+                          "annual_savings_cad", "cost_per_tonne_cad", "payback_years", "incentives", "first_step"}
+        assert len(a["first_step"]) > 20  # a real sentence someone can act on
 
 
 def test_rank_actions_fleet_and_refrigerant_appear_when_relevant():
@@ -174,4 +242,8 @@ def test_projection():
 def test_data_files_carry_sources():
     for r in factors() + benchmarks():
         assert r["source"] and r["year"]
+    season = json.loads((Path(__file__).parents[1] / "app/engine/data/seasonality.json").read_text())
+    hdd = season["heating_degree_days"]
+    assert len(hdd["monthly"]) == 12 and sum(hdd["monthly"]) == pytest.approx(3751.3) and hdd["source_url"]
+    assert all(0 <= p["heating_share"] <= 1 and p["source"] for p in season["profiles"].values())
     assert len(benchmarks()) == 10

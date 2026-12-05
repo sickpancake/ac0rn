@@ -79,10 +79,12 @@ Auth: `Authorization: Bearer <Clerk session JWT>`. In **demo mode** (no `CLERK_J
 | `POST /api/businesses/{id}/activities` | `ActivityInput[]` | `{"imported": int, "errors": []}` |
 | `POST /api/businesses/{id}/activities/csv` | multipart `file` | `{"imported": int, "errors": [...]}` |
 | `GET /api/businesses/{id}/activities` | | `Activity[]` |
-| `GET /api/businesses/{id}/footprint` | `?year=2025` | `Footprint` |
-| `GET /api/businesses/{id}/actions` | | `Action[]`, sorted by `cost_per_tonne_cad` ascending |
-| `GET /api/businesses/{id}/benchmark` | | `Benchmark` |
-| `GET /api/businesses/{id}/projection` | | `Projection` |
+| `GET /api/businesses/{id}/footprint` | `?year=2025&full_year=false` | `Footprint` |
+| `GET /api/businesses/{id}/actions` | `?year=&full_year=false` | `Action[]`, sorted by `cost_per_tonne_cad` ascending |
+| `GET /api/businesses/{id}/benchmark` | `?year=&full_year=false` | `Benchmark` |
+| `GET /api/businesses/{id}/projection` | `?year=&full_year=false` | `Projection` |
+
+`full_year=true` scales part-year electricity and natural gas up to twelve months before anything else is worked out, so one bill gives a usable action plan. Electricity is spread evenly over the year; 70% of gas follows Toronto Pearson heating degree days and 30% is steady (`seasonality.json`). Other categories stay as entered, and so does `by_month`. The response says what was scaled in `Footprint.estimate`. The default (`false`) is the old behaviour: only what was entered.
 
 ### Shapes (JSON)
 
@@ -113,6 +115,8 @@ type Footprint = {
   by_month: { month: string; t: number }[];          // "2025-01"
   intensity_kg_m2: number | null;
   factors_used: { category: Category; factor: number; unit: string; source: string; year: number }[];
+  // null unless full_year=true scaled something. entered_t is the total before scaling; days = days of the year with a bill.
+  estimate?: { entered_t: number; scaled: { category: Category; days: number; entered_t: number; t: number }[]; sources: string[] } | null;
 };
 
 type Action = {
@@ -124,6 +128,7 @@ type Action = {
   cost_per_tonne_cad: number;      // negative = saves money (MACC convention)
   payback_years: number | null;
   incentives: { name: string; url: string }[];
+  first_step?: string | null;      // one concrete thing to do this week
 };
 
 type Benchmark = {
@@ -147,9 +152,10 @@ type Projection = {
 ## Map tiles (`feat/data` makes, `feat/web-map` reads)
 
 - File: `web/public/data/oakville.pmtiles` (vector, made with tippecanoe, under 25 MB).
-- Layer `buildings` (zoom 13-16, overzoomed above): one feature per building.
+- Layer `buildings` (zoom 13–16, overzoomed above): detailed footprints.
   - `id` (string, Town of Oakville id), `area_m2` (footprint), `floors` (int), `h` (metres, for extrusion), `h_src` (`"osm"`, `"overture"` or `"default"`), `use` (business type guess or `"unknown"`), `co2_t` (estimated tonnes CO2e per year), `kg_m2` (estimated intensity).
-- Layer `grid` (zoom 9-13): about 250 m cells with `co2_t` (sum) and `n` (building count). Shown when zoomed out, so weak laptops never draw 71k extrusions at once.
+- Layer `grid` (zoom 9-13): about 250 m cells with `co2_t` (sum) and `n` (building count). Used by the existing application map at wide zooms.
+- Standalone archive: `web/public/data/oakville-wide.pmtiles`, with simplified `buildings` footprints of at least 200 m² at zooms 11–12. Only the standalone preview uses this archive.
 - Attribution to show on the map: "Buildings © Town of Oakville (Open Government Licence)", "© OpenStreetMap contributors", "© OpenMapTiles", plus Overture if used.
 
 ## Map component (`feat/web-map` makes, `feat/web-app` uses)
@@ -186,7 +192,7 @@ def detect_mode(floor_area_m2: float, business_type: str) -> str: ...           
 def scope_of(category: str) -> int: ...                                         # 1 | 2 | 3, raises ValueError if unknown
 def emissions_kg(activity: dict) -> float: ...                                  # ActivityInput -> kg CO2e; raises ValueError on bad unit/category
 def parse_csv(content: bytes) -> tuple[list[dict], list[dict]]: ...             # (ActivityInput rows, [{row, message}])
-def footprint(activities: list[dict], year: int, floor_area_m2: float | None) -> dict: ...   # -> Footprint
+def footprint(activities: list[dict], year: int, floor_area_m2: float | None, full_year: bool = False) -> dict: ...   # -> Footprint
 def rank_actions(fp: dict, business: dict) -> list[dict]: ...                   # -> Action[] sorted by cost_per_tonne_cad
 def benchmark(fp: dict, business: dict) -> dict: ...                            # -> Benchmark
 def projection(fp: dict, actions: list[dict]) -> dict: ...                      # -> Projection
@@ -202,6 +208,7 @@ def benchmarks() -> list[dict]: ...                                             
 - `api/app/engine/data/spend_factors.json`: `[{subcategory, label, kg_co2e_per_cad, source, source_url, year}]`
 - `api/app/engine/data/benchmarks.json`: `[{property_type, n, p10, p25, median, p75, p90, unit: "kg_m2", source, year}]`
 - `api/app/engine/data/actions.json`: the action library that the ranking uses.
+- `api/app/engine/data/seasonality.json`: monthly heating degree days and the share of each utility that follows them, used by `full_year`.
 
 Every number carries its source. If two sources disagree (e.g. the Ontario grid factor), pick one, cite it, and note the other in `docs/RESEARCH.md`.
 

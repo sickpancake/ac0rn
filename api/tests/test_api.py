@@ -63,6 +63,26 @@ def client(tmp_path, monkeypatch):
     return TestClient(api)
 
 
+def test_full_year_estimate(client):
+    bid = client.post("/api/businesses", json=CAFE).json()["id"]
+    client.post(f"/api/businesses/{bid}/activities", json=ROWS)
+    url = f"/api/businesses/{bid}"
+    entered = client.get(f"{url}/footprint?year=2025").json()
+    full = client.get(f"{url}/footprint?year=2025&full_year=true").json()
+    assert entered["estimate"] is None
+    # one January hydro and gas bill, scaled to a year: more than the bills, with the bills still reported
+    assert full["estimate"]["entered_t"] == entered["total_t"]
+    assert full["total_t"] > 5 * entered["total_t"]
+    assert {r["category"] for r in full["estimate"]["scaled"]} == {"electricity", "natural_gas"}
+    assert full["by_month"] == entered["by_month"]
+    for path in ("actions", "benchmark", "projection"):
+        assert client.get(f"{url}/{path}?year=2025&full_year=true").status_code == 200
+    plain_led = client.get(f"{url}/actions?year=2025").json()
+    full_led = client.get(f"{url}/actions?year=2025&full_year=true").json()
+    assert max(a["reduction_t_per_year"] for a in full_led) > max(a["reduction_t_per_year"] for a in plain_led)
+    assert all(a["first_step"] for a in full_led)
+
+
 def test_demo_happy_path(client):
     b = client.post("/api/businesses", json=CAFE).json()
     assert b["mode"] == "small_business" and b["id"] and b["created_at"]

@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { clerkEnabled } from "@/lib/api";
 import { CATEGORIES, MODE_LABEL, fmt, fmtCad, fmtT } from "@/lib/categories";
 import type { Category, Footprint, Scope } from "@/lib/contracts";
+import { nextStep } from "@/lib/funnel";
 import { type Entry, PortfolioMap, useBuildings, usePortfolio } from "./portfolio";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -99,9 +100,6 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
       </NativeSelect>
     </label>
   );
-  const addData = !years.length && (
-    <Link href={`/b/${rows[0].b.id}/data`} className={buttonVariants()}>Add your first bill</Link>
-  );
 
   if (p.error) return <Page actions={picker}><ErrorState error={p.error} onRetry={p.reload} title="Couldn't calculate your footprint" /></Page>;
   if (!p.data) return <Page actions={picker}><Loading /></Page>;
@@ -123,7 +121,8 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
   ];
 
   return (
-    <Page actions={picker || addData}>
+    <Page actions={picker}>
+      <FunnelPrompt rows={rows} />
       <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
           <Card key={s.label} size="sm">
@@ -229,6 +228,26 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
 
       <RecentActivity entries={entries} />
     </Page>
+  );
+}
+
+/** Funnel: say what is left to do. Sample buildings alone, or a building with no bills, are not a finished account. */
+function FunnelPrompt({ rows }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[] }) {
+  const next = nextStep(rows);
+  if (next.kind === "ready") return null;
+  const add = next.kind === "add_building";
+  return (
+    <Card size="sm" role="region" aria-label="Next step">
+      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="font-medium">{add ? "This is sample data" : `Finish setting up ${next.business.name}`}</p>
+          <p className="text-muted-foreground">
+            {add ? "Add your own building to see your real number, your peers and your cheapest cuts." : "Add one hydro or gas bill to get its footprint and ranked actions."}
+          </p>
+        </div>
+        <Link href={next.href} className={`${buttonVariants()} shrink-0`}>{add ? "Add your building" : "Add your first bill"}</Link>
+      </CardContent>
+    </Card>
   );
 }
 

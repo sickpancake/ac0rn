@@ -16,7 +16,7 @@ data/       Pipeline that builds the Oakville building map tiles
 docs/       CONTRACTS.md (the shared API/data shapes), RESEARCH.md (sources), WORKSHOPS.md
 ```
 
-Read `docs/CONTRACTS.md` before changing anything that crosses folders.
+Read `docs/CONTRACTS.md` before changing anything that crosses folders. See [Reuse the Ac0rn map](web/docs/reusing-map.md) to embed it in another Next.js site.
 
 ## Run it locally
 

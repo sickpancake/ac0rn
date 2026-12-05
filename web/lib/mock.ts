@@ -352,6 +352,17 @@ export const mockApi: Api = {
       return b;
     }),
   business: (id) => delay(() => getBusiness(load(), id)),
+  deleteBusiness: (id) =>
+    delay(() => {
+      const s = load();
+      getBusiness(s, id);
+      s.businesses = s.businesses.filter((x) => x.id !== id);
+      delete s.activities[id];
+      // Like the API: with no buildings left, the sample comes back on the next load.
+      if (s.businesses.length) save(s);
+      else localStorage.removeItem(KEY);
+      return { deleted: true };
+    }),
   addActivities: (id, rows) => delay(() => addRows(id, rows, "form")),
   uploadCsv: async (id, file) => {
     const { rows, errors } = parseCsv(await file.text());

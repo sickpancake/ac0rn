@@ -1,5 +1,6 @@
 import json
 import time
+import uuid
 
 import jwt
 import pytest
@@ -153,6 +154,33 @@ def test_demo_happy_path(client):
         == len(proj["target_t"])
         == len(proj["years"])
     )
+
+
+def test_delete_business_removes_it_and_its_activities(client):
+    keep = client.post("/api/businesses", json=CAFE).json()["id"]
+    bid = client.post("/api/businesses", json={**CAFE, "name": "Going"}).json()["id"]
+    client.post(f"/api/businesses/{keep}/activities", json=ROWS)
+    client.post(f"/api/businesses/{bid}/activities", json=ROWS)
+
+    r = client.delete(f"/api/businesses/{bid}")
+    assert r.status_code == 200 and r.json() == {"deleted": True}
+    assert client.get(f"/api/businesses/{bid}").status_code == 404
+    assert client.get(f"/api/businesses/{bid}/activities").status_code == 404
+    assert client.delete(f"/api/businesses/{bid}").status_code == 404
+    with db.SessionLocal() as s:
+        left = s.scalars(select(db.Activity.business_id)).all()
+    assert left and uuid.UUID(bid) not in left  # its rows are gone, nobody else's are
+
+    ids = [b["id"] for b in client.get("/api/businesses").json()]
+    assert keep in ids and bid not in ids
+    assert len(client.get(f"/api/businesses/{keep}/activities").json()) == 2
+
+
+def test_deleting_the_last_business_brings_the_demos_back(client):
+    for b in client.get("/api/businesses").json():
+        assert client.delete(f"/api/businesses/{b['id']}").status_code == 200
+    again = client.get("/api/businesses").json()
+    assert len(again) == 3 and all("(demo)" in b["name"] for b in again)
 
 
 def test_public_routes(client):
@@ -316,6 +344,11 @@ def test_other_users_business_is_404(clerk):
         == 404
     )
     assert bid not in [x["id"] for x in clerk.get("/api/businesses", headers=b).json()]
+    assert clerk.delete(f"/api/businesses/{bid}", headers=b).status_code == 404
+    assert (
+        clerk.get(f"/api/businesses/{bid}", headers=hdr(token("user_a"))).status_code
+        == 200
+    )
 
 
 def test_seed_reference(client, tmp_path):

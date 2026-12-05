@@ -78,6 +78,7 @@ Auth: `Authorization: Bearer <Clerk session JWT>`. In **demo mode** (no `CLERK_J
 | `GET /api/businesses` | | `Business[]` (only the caller's). An account with no businesses first gets 3 labelled demo businesses (also on its first POST). |
 | `POST /api/businesses` | `BusinessCreate` | `Business` |
 | `GET /api/businesses/{id}` | | `Business` |
+| `DELETE /api/businesses/{id}` | | `{"deleted": true}`. Removes the business and all its activities; there is no undo. Deleting the last one leaves the account empty, so the next list call seeds the demo businesses again. |
 | `POST /api/businesses/{id}/activities` | `ActivityInput[]` | `{"imported": int, "errors": []}` |
 | `POST /api/businesses/{id}/activities/csv` | multipart `file` | `{"imported": int, "errors": [...]}` |
 | `GET /api/businesses/{id}/activities` | | `Activity[]` |

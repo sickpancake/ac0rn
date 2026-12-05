@@ -81,6 +81,8 @@ const httpApi = {
   businesses: () => request<Business[]>("/api/businesses"),
   createBusiness: (body: BusinessCreate) => request<Business>("/api/businesses", json(body)),
   business: (id: string) => request<Business>(b(id)),
+  /** Removes the building and every bill entered for it. There is no undo. */
+  deleteBusiness: (id: string) => request<{ deleted: boolean }>(b(id), { method: "DELETE" }),
   addActivities: (id: string, rows: ActivityInput[]) => request<ImportResult>(`${b(id)}/activities`, json(rows)),
   uploadCsv: (id: string, file: File) => {
     const form = new FormData();

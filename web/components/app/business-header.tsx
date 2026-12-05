@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { DeleteBuilding } from "./delete-building";
 import { PageTitle } from "./marks";
 import { BUSINESS_TYPES, M2_TO_SQFT, MODE_LABEL, fmt } from "@/lib/categories";
 import type { Business } from "@/lib/contracts";
@@ -23,6 +24,7 @@ export function BusinessHeader({ b, current, children }: { b: Business; current:
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Badge variant={b.mode === "large_property" ? "default" : "outline"}>{MODE_LABEL[b.mode]}</Badge>
           <span className="font-mono text-[11px] text-white/40">{fmt(b.floor_area_m2 * M2_TO_SQFT)} sq ft</span>
+          <DeleteBuilding b={b} />
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">

@@ -61,6 +61,8 @@ period_start,period_end,category,quantity,unit,subcategory,notes
 2025-01-01,2025-03-31,purchased_goods,18000,CAD,food_and_beverage,Sysco Q1
 ```
 
+The `unit` column takes the category's unit from the table above, or the next unit up for big bills, which is always 1,000 of it: `MWh`, `1000 m3`, `kL`, `t`, `1000 tkm`, `1000 km`, `1000 CAD`. The parser converts those rows to the base unit (`12,MWh` is stored as `12000 kWh`), and the web forms do the same before they post, so the JSON API and stored activities only ever use the units in the table. Case, spaces and thousands commas in the unit are ignored.
+
 The parser returns `{imported: int, errors: [{row: int, message: str}]}`. Bad rows never block good rows.
 
 ## HTTP API (FastAPI, base `NEXT_PUBLIC_API_URL`)
@@ -77,6 +79,7 @@ Auth: `Authorization: Bearer <Clerk session JWT>`. In **demo mode** (no `CLERK_J
 | `POST /api/businesses` | `BusinessCreate` | `Business` |
 | `PUT /api/businesses/import/{browser_id}` | `{ business: BusinessCreate, activities: (ActivityInput & { source: "form" \| "csv" })[] }` | `Business`. Copies one building and its activities in a single transaction. Preserves legacy names over 200 characters and the browser's R-410A default. Retries return the existing copy. |
 | `GET /api/businesses/{id}` | | `Business` |
+| `DELETE /api/businesses/{id}` | | `{"deleted": true}`. Removes the business and all its activities; there is no undo. Deleting the last one leaves the account empty, so the next list call seeds the demo businesses again. |
 | `POST /api/businesses/{id}/activities` | `ActivityInput[]` | `{"imported": int, "errors": []}` |
 | `POST /api/businesses/{id}/activities/csv` | multipart `file` | `{"imported": int, "errors": [...]}` |
 | `GET /api/businesses/{id}/activities` | | `Activity[]` |
@@ -192,7 +195,7 @@ All in `api/app/engine/`, importable as `from app.engine import ...`. Inputs and
 def detect_mode(floor_area_m2: float, business_type: str) -> str: ...            # "small_business" | "large_property"
 def scope_of(category: str) -> int: ...                                         # 1 | 2 | 3, raises ValueError if unknown
 def emissions_kg(activity: dict) -> float: ...                                  # ActivityInput -> kg CO2e; raises ValueError on bad unit/category
-def parse_csv(content: bytes) -> tuple[list[dict], list[dict]]: ...             # (ActivityInput rows, [{row, message}])
+def parse_csv(content: bytes) -> tuple[list[dict], list[dict]]: ...             # (ActivityInput rows in base units, [{row, message}])
 def footprint(activities: list[dict], year: int, floor_area_m2: float | None, full_year: bool = False) -> dict: ...   # -> Footprint
 def rank_actions(fp: dict, business: dict) -> list[dict]: ...                   # -> Action[] sorted by cost_per_tonne_cad
 def benchmark(fp: dict, business: dict) -> dict: ...                            # -> Benchmark

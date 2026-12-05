@@ -452,7 +452,7 @@ function MonthlyStack({ entries, year, kind }: { entries: Entry[]; year: number;
       <Chart data={data} margin={{ left: 0, right: 8, top: 8 }} accessibilityLayer>
         <CartesianGrid vertical={false} strokeDasharray="3 3" />
         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
-        <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => fmt(v, digits)} />
+        <YAxis tickLine={false} axisLine={false} width="auto" tickFormatter={(v: number) => fmt(v, digits)} />
         <ChartTooltip cursor={kind === "bars" ? { fill: "var(--muted)" } : true} content={<ChartTooltipContent formatter={(v, name) => `${config[name as keyof typeof config]?.label}: ${Number(v).toLocaleString("en-CA", { maximumSignificantDigits: 3 })} t`} />} />
         <ChartLegend content={<ChartLegendContent />} />
         {/* Straight segments, not smoothed curves: a month is a separate reading and a curve invents values between them. */}

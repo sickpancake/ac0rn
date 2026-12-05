@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ac0rn · promo film</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<!--
+  The Ac0rn promo film. Every frame is a function of time: window.seek(seconds) draws that exact moment.
+  Open this file to watch it loop (click or press space for sound, once promo/out/audio.m4a exists);
+  add ?render and scripts/render.mjs drives seek() frame by frame. See README.md.
+-->
+<div id="stage">
+
+  <!-- the real Oakville footprints, drawn on canvas (data/buildings.js) -->
+  <div id="mapWrap">
+    <canvas id="map" width="1920" height="1080"></canvas>
+    <div id="mapDim"></div>
+    <div id="mapScrim"></div>
+  </div>
+  <canvas id="planet" width="1920" height="1080"></canvas>
+
+  <!-- 1 · the claim -->
+  <section class="scene" id="s1"><div class="cam">
+    <p class="label mono"><span>[01]</span><span class="hi">What it does</span><i class="rule"><b class="plus"></b></i></p>
+    <h1 class="h"><span class="ln">Your bills already hold</span><span class="ln dim">your carbon footprint.</span></h1>
+    <p class="sub">Carbon accounting for Oakville businesses.</p>
+  </div></section>
+
+  <!-- 2 · the map -->
+  <section class="scene" id="s2">
+    <div class="stat" id="st1">
+      <p class="num"><span id="n1">0</span></p>
+      <p class="cap"><span class="idx mono">[01]</span><span>buildings on one map</span></p>
+      <p class="note">Every footprint the Town of Oakville publishes.</p>
+    </div>
+    <div class="stat" id="st2">
+      <p class="num"><span id="n2">0</span><span class="unit">kt</span></p>
+      <p class="cap"><span class="idx mono">[02]</span><span>CO<sub>2</sub>e a year from Oakville buildings</span></p>
+      <p class="note">Our estimate, worked out building by building.</p>
+    </div>
+  </section>
+
+  <!-- map chrome, as in the app -->
+  <div class="scene" id="mapUi">
+    <div id="toggle" class="glass"><i class="thumb"></i><span id="tgA">Angled</span><span id="tgF">Flat</span></div>
+    <div id="legend" class="glass">
+      <p>Per building · t CO<sub>2</sub>e/yr</p>
+      <div class="sw"><i style="background:#2b2b2b"></i><i style="background:#4a4a4a"></i><i style="background:#7a7a7a"></i><i style="background:#b3b3b3"></i><i style="background:#f2f2f2"></i></div>
+      <div class="tk mono"><span>0</span><span>10</span><span>30</span><span>100</span><span>300+</span></div>
+    </div>
+  </div>
+
+  <!-- 3 · pick your building -->
+  <section class="scene" id="s3">
+    <div class="step" id="step1">
+      <p class="n">1</p>
+      <h3>Pick your building</h3>
+      <p>Find it on the map of Oakville. Its footprint and floors come from the town’s open data.</p>
+    </div>
+    <div id="pin">
+      <i class="stem"></i>
+      <div id="card" class="glass">
+        <p class="k mono">Your building</p>
+        <h4>Kerr Street Café (demo)</h4>
+        <p class="t">Restaurant or café, 180 m².</p>
+        <p class="chips mono"><span class="chip">Small business</span><span>1,938 sq ft</span></p>
+      </div>
+    </div>
+    <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2.5l15.5 8.2-6.9 1.9-2.6 6.8z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+  </section>
+
+  <!-- 4 · add your bills -->
+  <section class="scene" id="s4">
+    <div class="step" id="step2">
+      <p class="n">2</p>
+      <h3>Add your bills</h3>
+      <p>Hydro, Enbridge, fuel, waste and supplier spend. Type them in or upload one CSV.</p>
+    </div>
+    <div id="bills" class="glass">
+      <div class="seg" id="billSeg"><i class="thumb"></i><span id="segA">Enter a bill</span><span id="segB">Upload CSV</span></div>
+      <div class="form" id="billForm">
+        <div><label>What is it?</label><div class="input"><span>Electricity</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div></div>
+        <div><label>Quantity</label><div class="input focus" id="qtyBox"><span><span id="qty"></span><i class="caret" id="caret"></i></span></div></div>
+        <div class="unitchip mono">kWh</div>
+        <div class="btn" id="saveBtn">Save</div>
+      </div>
+      <div id="drop">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.6"><path d="M12 16V4m0 0l-4.5 4.5M12 4l4.5 4.5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+        <span class="file mono" id="file">ac0rn-template.csv</span>
+        <i class="bar"></i>
+      </div>
+      <div id="entered">
+        <p class="eh">Entered so far</p>
+        <p class="es"><span id="rowsN">0</span> <span id="rowsW">rows</span>, <span id="rowsT">0.0</span> t CO<sub>2</sub>e</p>
+        <div id="rows">
+          <div class="row head"><span>Period</span><span>What</span><span class="q">Quantity</span><span class="k">kg CO<sub>2</sub>e</span></div>
+          <div class="row"><span class="p mono">2025-01-01 to 2025-01-31</span><span>Electricity</span><span class="q">3,700<small>kWh</small></span><span class="k">270</span></div>
+          <div class="row"><span class="p mono">2025-01-01 to 2025-01-31</span><span>Natural gas</span><span class="q">442<small>m3</small></span><span class="k">854</span></div>
+          <div class="row"><span class="p mono">2025-01-01 to 2025-01-31</span><span>Purchased goods</span><span class="q">6,500<small>CAD</small></span><span class="k">2,003</span></div>
+          <div class="row"><span class="p mono">2025-01-01 to 2025-01-31</span><span>Waste</span><span class="q">380<small>kg</small></span><span class="k">198</span></div>
+          <div class="row"><span class="p mono">2025-01-01 to 2025-01-31</span><span>Staff commuting</span><span class="q">2,400<small>km</small></span><span class="k">401</span></div>
+          <div class="row"><span class="p mono">2025-02-01 to 2025-02-28</span><span>Electricity</span><span class="q">3,515<small>kWh</small></span><span class="k">257</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · your number -->
+  <section class="scene" id="s5"><div class="cam">
+    <div id="big"><p class="num"><span id="n46">0.0</span><span class="unit">t CO<sub>2</sub>e</span></p></div>
+    <p id="bigcap"><span class="idx mono">[01]</span><span>Emitted in 2025</span><span class="who">Kerr Street Café (demo)</span></p>
+    <div id="scopes">
+      <div id="scopebar"><i style="flex:25;background:#fafafa"></i><i style="flex:7;background:rgba(255,255,255,.6)"></i><i style="flex:68;background:rgba(255,255,255,.3)"></i></div>
+      <div id="scopecols">
+        <div class="scol"><b class="plus" style="left:0;top:0"></b><p class="k"><i style="background:#fafafa"></i>Scope 1: fuel on site</p><p class="v"><span id="sc1">0.0</span><small>t, 25%</small></p></div>
+        <div class="scol"><b class="plus" style="left:0;top:0"></b><p class="k"><i style="background:rgba(255,255,255,.6)"></i>Scope 2: electricity</p><p class="v"><span id="sc2">0.00</span><small>t, 7%</small></p></div>
+        <div class="scol"><b class="plus" style="left:0;top:0"></b><b class="plus" style="left:100%;top:0"></b><p class="k"><i style="background:rgba(255,255,255,.3)"></i>Scope 3: supply chain</p><p class="v"><span id="sc3">0.0</span><small>t, 68%</small></p></div>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 5b · how the number is made -->
+  <section class="scene" id="s5b"><div class="cam">
+    <h2 class="h"><span class="ln">Rules and arithmetic,</span><span class="ln">not AI guesses.</span><span class="ln dim">A source for every number.</span></h2>
+    <div id="factors">
+      <p class="label mono"><span>[02]</span><span class="hi">Factors used</span><i class="rule"><b class="plus"></b></i></p>
+      <div class="frow"><span>Electricity</span><span class="f mono">0.073<small>kg CO2e/kWh</small></span><span class="s">ECCC Emission Factors and Reference Values v4.0</span><span class="y mono">2024</span></div>
+      <div class="frow"><span>Natural gas</span><span class="f mono">1.931<small>kg CO2e/m3</small></span><span class="s">ECCC Emission Factors and Reference Values v4.0</span><span class="y mono">2024</span></div>
+      <div class="frow"><span>Purchased goods</span><span class="f mono">0.3082<small>kg CO2e/CAD</small></span><span class="s">US EPA USEEIO v1.3 supply-chain factors</span><span class="y mono">2022</span></div>
+    </div>
+  </div></section>
+
+  <!-- 6 · cut what pays first -->
+  <section class="scene" id="s6"><div class="cam">
+    <div class="head">
+      <p class="label mono"><span>[03]</span><span class="hi">Where to start</span><i class="rule"><b class="plus"></b></i></p>
+      <h3 id="s6h"><span class="ln">Cut what pays first.</span></h3>
+    </div>
+    <div id="cuts">
+      <div class="cut glass">
+        <p class="ti"><span class="idx mono">[01]</span>Quarterly refrigerant leak checks</p>
+        <p class="amt">$<span class="a" data-to="184">0</span><small>saved a year</small></p>
+        <dl><div><dt>Cuts</dt><dd>2.96 t CO<sub>2</sub>e a year</dd></div><div><dt>Pays back</dt><dd>in 4.9 years</dd></div><div><dt>Upfront</dt><dd>about $900, before rebates</dd></div></dl>
+      </div>
+      <div class="cut glass">
+        <p class="ti"><span class="idx mono">[02]</span>Smart thermostats and night/weekend setbacks</p>
+        <p class="amt">$<span class="a" data-to="220">0</span><small>saved a year</small></p>
+        <dl><div><dt>Cuts</dt><dd>0.54 t CO<sub>2</sub>e a year</dd></div><div><dt>Pays back</dt><dd>in 2.3 years</dd></div><div><dt>Upfront</dt><dd>about $500, before rebates</dd></div></dl>
+      </div>
+      <div class="cut glass">
+        <p class="ti"><span class="idx mono">[03]</span>Switch to LED lighting with occupancy sensors</p>
+        <p class="amt">$<span class="a" data-to="812">0</span><small>saved a year</small></p>
+        <dl><div><dt>Cuts</dt><dd>0.49 t CO<sub>2</sub>e a year</dd></div><div><dt>Pays back</dt><dd>in 2.7 years</dd></div><div><dt>Upfront</dt><dd>about $2,160, before rebates</dd></div></dl>
+      </div>
+    </div>
+    <div id="total">
+      <p class="num">$<span id="nTot">0</span></p>
+      <p class="cap"><span class="idx mono">[02]</span><span>You could save a year</span></p>
+      <p class="note">and cut 3.99 t CO<sub>2</sub>e a year with your top 3 actions</p>
+    </div>
+  </div></section>
+
+  <!-- 7 · three steps, over the real dashboard -->
+  <section class="scene" id="s7">
+    <div id="screen"><img id="dash" src="assets/dashboard.jpg" alt=""></div>
+    <div id="screenFade"></div>
+    <h2 class="h"><span class="ln">Three steps.</span><span class="ln dim">About ten minutes.</span></h2>
+    <p class="list"><span><b class="mono">[01]</b>Pick your building</span><span><b class="mono">[02]</b>Add your bills</span><span><b class="mono">[03]</b>Cut what pays first</span></p>
+  </section>
+
+  <!-- 8 · end card -->
+  <section class="scene" id="s8">
+    <div id="lockup">
+      <svg id="mark" viewBox="-50 -50 100 100">
+        <path id="mNut" fill="rgba(255,255,255,.5)" d="M -3.5 -4.2 C -11.3 -4 -20.5 -2.4 -26 -0.2 C -29.1 0.9 -30.2 1.6 -30.8 2.8 C -32.1 5.4 -32.2 11.4 -31 16.8 C -28.4 29 -20 40.3 -9.3 46.2 C -2.7 49.9 1.6 49.9 7.9 46.5 C 21.8 39 31.8 22.6 31.3 8.3 C 31.1 3.8 30.5 2 28.6 1 C 22.4 -2.5 9.3 -4.6 -3.5 -4.2"/>
+        <path id="mCap" fill="#fff" d="M 7.8 -48.6 C 5.3 -48.2 2.1 -46.3 0 -43.8 C -2 -41.5 -3.6 -38.6 -5.1 -34.3 C -6.3 -30.8 -6 -31 -11 -29.9 C -17.3 -28.7 -20.3 -27.7 -24.2 -25.7 C -30.3 -22.5 -35.2 -17.4 -37 -12.2 C -38.8 -6.9 -36.8 -1.3 -32.9 -0.7 C -31.7 -0.6 -30.7 -0.8 -28.4 -1.9 C -23 -4.5 -16 -6 -6.6 -6.6 C -4.3 -6.8 3.5 -6.8 5.7 -6.7 C 15.1 -5.9 21.9 -4.5 28.1 -1.8 C 30.3 -0.9 30.5 -0.8 31.3 -0.7 C 36 -0.1 38.8 -6.2 36.7 -12.5 C 35 -17.8 30.2 -22.9 24.1 -26 C 20.9 -27.7 18 -28.5 12.2 -29.6 C 4.9 -31.1 5.2 -31 4.8 -31.7 C 4.4 -32.5 4.6 -34.5 5.1 -36 C 5.7 -37.5 7.2 -39.1 9.4 -40.6 C 12.1 -42.4 12.8 -43.2 12.8 -44.9 C 12.8 -47.4 10.6 -49 7.8 -48.6"/>
+      </svg>
+      <p id="word"></p>
+    </div>
+    <h2 class="h" id="endH"><span class="ln">Start with one bill.</span></h2>
+    <p class="sub" id="endSub">Free and open source. Find your building and see its number.</p>
+    <div id="cta"><span class="pill w">Get started</span><span class="pill o">ac0rn.vercel.app</span></div>
+  </section>
+
+  <!-- the hero's frame, corner notes and ruler, on for the whole film -->
+  <div id="hud" class="mono">
+    <div id="frame"><i class="t"></i><i class="r"></i><i class="b"></i><i class="l"></i>
+      <b class="plus" style="left:0;top:0"></b><b class="plus" style="left:100%;top:0"></b><b class="plus" style="left:0;top:100%"></b><b class="plus" style="left:100%;top:100%"></b>
+    </div>
+    <p class="corner" id="cTL"><b>Oakville, Ontario</b>43.4675° N, 79.6877° W</p>
+    <p class="corner" id="cTR"><b>Scope 1 · 2 · 3</b>Canadian government factors</p>
+    <div class="corner" id="cBL"></div>
+    <p class="corner" id="cBR"><span>ac0rn.vercel.app</span><i></i></p>
+    <div id="ruler"></div>
+  </div>
+</div>
+<script src="data/buildings.js"></script>
+<script src="film.js"></script>
+</body>
+</html>

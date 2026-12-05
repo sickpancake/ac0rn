@@ -40,10 +40,10 @@ export function MonthlyChart({ fp }: { fp: Footprint }) {
   const digits = axisDigits(Math.max(0, ...fp.by_month.map((m) => m.t)));
   return (
     <ChartContainer config={monthConfig} className="aspect-auto h-56 w-full" aria-label={`Monthly emissions for ${fp.year}`} role="img">
-      <BarChart data={data} margin={{ left: -12, right: 4 }}>
+      <BarChart data={data} margin={{ left: 0, right: 4 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="label" tickLine={false} axisLine={false} />
-        <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => fmt(v, digits)} />
+        <YAxis tickLine={false} axisLine={false} width="auto" tickFormatter={(v: number) => fmt(v, digits)} />
         <ChartTooltip content={<ChartTooltipContent formatter={(v) => `${fmtT(Number(v))} tCO₂e`} hideIndicator />} />
         <Bar dataKey="t" fill="var(--color-t)" radius={[4, 4, 0, 0]} />
       </BarChart>
@@ -158,10 +158,10 @@ export function ProjectionChart({ p, withActions = p.with_actions_t, actionsLabe
   const data = p.years.map((year, i) => ({ year, baseline: p.baseline_t[i], actions: withActions[i], target: p.target_t[i] }));
   return (
     <ChartContainer config={projConfig} className="aspect-auto h-72 w-full" role="img" aria-label={`Projection to 2050 against ${p.target_label}`}>
-      <LineChart data={data} margin={{ left: -12, right: 8 }}>
+      <LineChart data={data} margin={{ left: 0, right: 8 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="year" tickLine={false} axisLine={false} ticks={[2025, 2030, 2035, 2040, 2045, 2050]} />
-        <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(v: number) => fmt(v)} />
+        <YAxis tickLine={false} axisLine={false} width="auto" tickFormatter={(v: number) => fmt(v)} />
         <ChartTooltip content={<ChartTooltipContent formatter={(v, name) => `${projConfig[name as keyof typeof projConfig]?.label}: ${fmtT(Number(v))} t`} />} />
         <ChartLegend content={<ChartLegendContent />} />
         <Line dataKey="baseline" stroke="var(--color-baseline)" strokeWidth={2} strokeDasharray="5 5" dot={false} />

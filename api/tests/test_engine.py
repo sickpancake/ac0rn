@@ -83,6 +83,29 @@ def test_parse_csv_good_and_bad_rows():
                        "quantity": 4200.0, "unit": "kWh", "subcategory": None, "notes": "Jan hydro bill"}
 
 
+def test_parse_csv_converts_the_next_unit_up():
+    content = (
+        "period_start,period_end,category,quantity,unit,subcategory\n"
+        "2025-01-01,2025-01-31,electricity,12.5,MWh,\n"
+        "2025-01-01,2025-01-31,natural_gas,1.1,1000 m3,\n"
+        '2025-01-01,2025-01-31,natural_gas,2,"1,000 m³",\n'
+        "2025-01-01,2025-01-31,diesel,3,kl,\n"
+        "2025-01-01,2025-01-31,waste,0.45,t,landfill\n"
+        "2025-01-01,2025-01-31,freight,4,1000 tkm,\n"
+        "2025-01-01,2025-01-31,commuting,5,1000 km,\n"
+        "2025-01-01,2025-03-31,purchased_goods,18,1000 CAD,food_and_beverage\n"
+        "2025-01-01,2025-01-31,electricity,1,GWh,\n"
+        "2025-01-01,2025-01-31,electricity,1,t,\n"
+    ).encode()
+    rows, errors = parse_csv(content)
+    assert [(r["quantity"], r["unit"]) for r in rows] == [
+        (12500.0, "kWh"), (1100.0, "m3"), (2000.0, "m3"), (3000.0, "L"), (450.0, "kg"),
+        (4000.0, "tkm"), (5000.0, "km"), (18000.0, "CAD"),
+    ]
+    assert [e["row"] for e in errors] == [10, 11]  # a unit two steps up, and another category's unit
+    assert emissions_kg(rows[0]) == pytest.approx(emissions_kg({"category": "electricity", "quantity": 12500, "unit": "kWh"}))
+
+
 def test_parse_csv_bad_header_and_encoding():
     assert parse_csv(b"date,amount\n2025-01-01,4\n")[1][0]["row"] == 1
     assert parse_csv(b"\xff\xfe\x00")[1][0]["row"] == 0

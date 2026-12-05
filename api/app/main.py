@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -302,6 +302,17 @@ def import_browser_building(
 @app.get("/api/businesses/{business_id}")
 def get_business(business_id: uuid.UUID, s: DB, user: User):
     return business_out(owned(s, user, business_id))
+
+
+@app.delete("/api/businesses/{business_id}")
+def delete_business(business_id: uuid.UUID, s: DB, user: User):
+    """Remove a business and everything entered for it. There is no undo."""
+    b = owned(s, user, business_id)
+    # Activities first, by hand: SQLite only follows ON DELETE CASCADE when foreign keys are switched on.
+    s.execute(delete(db.Activity).where(db.Activity.business_id == b.id))
+    s.delete(b)
+    s.commit()
+    return {"deleted": True}
 
 
 @app.post("/api/businesses/{business_id}/activities")

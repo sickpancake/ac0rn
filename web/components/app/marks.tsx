@@ -52,7 +52,7 @@ export function PageTitle({ children, sub, className }: { children: ReactNode; s
 /** A row of hairline cells with "+" marks where the lines cross, for the headline numbers. */
 export function StatRow({ children, className, ...rest }: { children: ReactNode; className?: string } & React.ComponentProps<"section">) {
   return (
-    <section {...rest} className={cn("grid border-y border-white/10 [&>*]:border-white/10 [&>*+*]:border-t", className)}>
+    <section {...rest} className={cn("grid border-y border-white/10 [&>*]:min-w-0 [&>*]:border-white/10 [&>*+*]:border-t", className)}>
       {children}
     </section>
   );
@@ -66,11 +66,15 @@ type Toggle = { open: boolean; onToggle: () => void; controls: string; hint: str
  */
 export function StatCell({ n, label, value, unit, note, children, className, toggle }: { n: number; label: ReactNode; value?: ReactNode; unit?: string; note?: ReactNode; children?: ReactNode; className?: string; toggle?: Toggle }) {
   const Tag = toggle ? "button" : "div";
+  // A long number shrinks to fit its cell instead of running into the next one. A character is about 0.56em wide
+  // and the unit is set at 0.36 of the size, so the cell's width (100cqw) over that count is the largest size that fits.
+  const chars = (typeof value === "string" || typeof value === "number" ? String(value).length : 6) + (unit ? 0.36 * (unit.length + 1.5) : 0);
+  const fit = `min(clamp(2.4rem, 4.2vw, 3.6rem), ${(100 / (chars * 0.56)).toFixed(1)}cqw)`;
   return (
     <Tag
       {...(toggle ? { type: "button" as const, onClick: toggle.onToggle, "aria-expanded": toggle.open, "aria-controls": toggle.controls } : {})}
       className={cn(
-        "relative flex flex-col justify-between gap-6 px-1 py-6 text-left sm:px-6",
+        "@container relative flex min-w-0 flex-col justify-between gap-6 px-1 py-6 text-left sm:px-6",
         toggle && "group cursor-pointer outline-none transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.06]",
         toggle?.open && "bg-white/[0.04]",
         className,
@@ -78,7 +82,7 @@ export function StatCell({ n, label, value, unit, note, children, className, tog
     >
       <Corners />
       {children ?? (
-        <p className="text-[clamp(2.4rem,4.2vw,3.6rem)] leading-none font-light tracking-[-0.05em] tabular-nums">
+        <p style={{ fontSize: fit }} className="leading-none font-light tracking-[-0.05em] whitespace-nowrap tabular-nums">
           {value}
           {unit && <span className="ml-1.5 text-[0.36em] tracking-[-0.01em] text-white/40">{unit}</span>}
         </p>

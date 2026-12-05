@@ -2,7 +2,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import Link from "next/link";
 import { SiteHeader } from "@/components/app/site-header";
 import { clerkEnabled } from "@/lib/api";
-import { APP_HOME, APP_SIGN_IN_URL, APP_URL } from "@/lib/app-url";
+import { APP_HOME, APP_SIGN_IN_URL } from "@/lib/app-url";
 
 export default function ToolsLayout({ children }: { children: React.ReactNode }) {
   const page = (
@@ -34,9 +34,8 @@ export default function ToolsLayout({ children }: { children: React.ReactNode })
       // Shows Privacy and Terms links inside Clerk's sign-in / sign-up modal.
       appearance={{ options: { privacyPageUrl: "/privacy", termsPageUrl: "/terms" } }}
       signInUrl={APP_SIGN_IN_URL}
-      signInFallbackRedirectUrl={APP_URL || APP_HOME}
-      signUpFallbackRedirectUrl={APP_URL || APP_HOME}
-      allowedRedirectOrigins={APP_URL ? [APP_URL] : undefined}
+      signInFallbackRedirectUrl={APP_HOME}
+      signUpFallbackRedirectUrl="/onboarding"
     >
       {page}
     </ClerkProvider>

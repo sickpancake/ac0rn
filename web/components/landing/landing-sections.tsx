@@ -2,7 +2,6 @@ import type { CSSProperties, ReactNode } from "react";
 import CountUp from "@/components/CountUp";
 import { ACORN } from "@/components/app/logo";
 import { RevealText } from "@/components/landing/reveal-text";
-import { APP_URL } from "@/lib/app-url";
 
 export const button =
   "inline-flex h-12 items-center rounded-full px-7 text-[0.95rem] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
@@ -259,11 +258,11 @@ export function LandingSections() {
           Free and open source. Find your building and see its number.
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <a href={`${APP_URL}/onboarding`} className={`${button} bg-white text-black hover:bg-white/85`}>
+          <a href="/onboarding" className={`${button} bg-white text-black hover:bg-white/85`}>
             Get started
           </a>
           <a
-            href={`${APP_URL}/methodology`}
+            href="/methodology"
             className={`${button} border border-white/25 text-white hover:border-white/60`}
           >
             How we calculate
@@ -278,7 +277,7 @@ export function LandingSections() {
             Benchmarks from Ontario EWRB (OGL–Ontario).
           </p>
           <p className="flex shrink-0 flex-wrap gap-x-5 gap-y-2">
-            <a href={`${APP_URL}/methodology`} className={link}>
+            <a href="/methodology" className={link}>
               Methodology
             </a>
             <a href="https://github.com/sickpancake/ac0rn" className={link}>

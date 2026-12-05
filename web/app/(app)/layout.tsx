@@ -51,9 +51,9 @@ export default function ToolsLayout({ children }: { children: React.ReactNode })
       </a>
       <SiteHeader />
       <div id="main" className="flex flex-1 flex-col">{children}</div>
-      <footer className="border-t border-border/70 text-xs text-muted-foreground">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 sm:flex-row sm:justify-between sm:px-6">
-          <p>
+      <footer className="border-t border-white/10 text-sm text-white/45 [&_a]:decoration-white/30 [&_a]:underline-offset-4 [&_a]:transition hover:[&_a]:decoration-white">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 md:flex-row md:justify-between sm:px-8">
+          <p className="max-w-2xl">
             Factors: Environment and Climate Change Canada. Buildings: Town of Oakville Open Data. Benchmarks: Ontario EWRB (OGL–Ontario).
           </p>
           <p>

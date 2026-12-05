@@ -26,7 +26,9 @@ export function usePortfolio(rows: { b: Business; acts: Activity[] }[] | undefin
       Promise.all(
         (rows ?? []).map(async ({ b, acts }): Promise<Entry> => {
           if (!acts.some((a) => yearOf(a) === year)) return { b, acts, fp: null, actions: [], bench: null };
-          const [fp, actions, bench] = await Promise.allSettled([api.footprint(b.id, year), api.actions(b.id, year), api.benchmark(b.id, year)]);
+          // Full-year numbers, like each building's own page: one bill is scaled to twelve months so totals and actions
+          // mean something. `fp.by_month` stays as entered, and `fp.estimate` says what was scaled.
+          const [fp, actions, bench] = await Promise.allSettled([api.footprint(b.id, year, true), api.actions(b.id, year, true), api.benchmark(b.id, year, true)]);
           return { b, acts, fp: ok(fp), actions: ok(actions) ?? [], bench: ok(bench) };
         }),
       ),

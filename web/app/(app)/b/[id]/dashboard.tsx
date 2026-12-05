@@ -2,10 +2,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CalendarClock, Car, CheckCircle2, Circle, ExternalLink, Sprout } from "lucide-react";
+import { CheckCircle2, Circle, ExternalLink, Sprout } from "lucide-react";
 import { BenchmarkGauge, CategoryBars, MaccChart, MonthlyChart, ProjectionChart, ScopeSplit } from "@/components/app/charts";
 import { BusinessHeader } from "@/components/app/business-header";
 import { ErrorState } from "@/components/app/error-state";
+import { SectionLabel, StatCell, StatRow } from "@/components/app/marks";
 import { Map } from "@/components/app/map";
 import { PageSkeleton } from "@/components/app/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { api } from "@/lib/api";
 import { CATEGORIES, fmt, fmtCad, fmtT } from "@/lib/categories";
 import type { Action, Business, Footprint, Projection } from "@/lib/contracts";
-import { CAR_SOURCE, CAR_SOURCE_URL, CAR_T_PER_YEAR, PAYBACK_LIMIT_YEARS, carsPhrase, compareToTown, defaultSelection, topCuts, whatIf } from "@/lib/insights";
+import { CAR_SOURCE, CAR_SOURCE_URL, CAR_T_PER_YEAR, PAYBACK_LIMIT_YEARS, bestYear, carsPhrase, compareToTown, defaultSelection, topCuts, whatIf } from "@/lib/insights";
 import { TOWN_SOURCE, townEstimate } from "@/lib/town-estimate";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
@@ -29,15 +30,16 @@ export function Dashboard() {
   if (!base.data) return <PageSkeleton />;
   const [b, acts] = base.data;
   const years = [...new Set(acts.map((a) => Number(a.period_start.slice(0, 4))))].sort((x, y) => y - x);
-  return <Loaded b={b} years={years} />;
+  // Open on the year with the most bills, so one recent bill doesn't hide a full year of data.
+  return <Loaded b={b} years={years} startYear={bestYear(acts.map((a) => a.period_start), new Date().getFullYear() - 1)} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto w-full max-w-6xl space-y-8 px-4 py-10 sm:px-6">{children}</main>;
+  return <main className="mx-auto w-full max-w-6xl space-y-10 px-4 py-10 sm:px-8 lg:py-14">{children}</main>;
 }
 
-function Loaded({ b, years }: { b: Business; years: number[] }) {
-  const [year, setYear] = useState(years[0] ?? new Date().getFullYear() - 1);
+function Loaded({ b, years, startYear }: { b: Business; years: number[]; startYear: number }) {
+  const [year, setYear] = useState(startYear);
   // One bill is enough to plan with: part-year hydro and gas are scaled to twelve months, and the page says so.
   // `enteredOnly` switches every number back to just the bills that were typed in.
   const [enteredOnly, setEnteredOnly] = useState(false);
@@ -59,7 +61,7 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
 
   const yearPicker = years.length > 1 && (
     <div className="flex items-center gap-2">
-      <Label htmlFor="year" className="text-sm text-muted-foreground">Year</Label>
+      <Label htmlFor="year" className="font-mono text-[11px] font-normal text-white/40">Year</Label>
       <NativeSelect id="year" size="sm" value={year} onChange={(e) => setYear(Number(e.target.value))}>
         {years.map((y) => <NativeSelectOption key={y} value={y}>{y}</NativeSelectOption>)}
       </NativeSelect>
@@ -98,6 +100,7 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
 
           {acts && acts.length > 0 && <TopCuts actions={acts} total={fp.data.total_t} estimated={estimated} />}
 
+          <SectionLabel n={2}>Your footprint</SectionLabel>
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader>
@@ -143,6 +146,7 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
             </Card>
           </div>
 
+          <SectionLabel n={3}>Action plan</SectionLabel>
           <Card>
             <CardHeader>
               <CardTitle className="text-xl">Your action plan</CardTitle>
@@ -164,6 +168,7 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
             </CardContent>
           </Card>
 
+          <SectionLabel n={4}>What if</SectionLabel>
           {proj?.status === "fulfilled" && acts ? (
             // Keyed so the switches go back to the default whenever the numbers behind them change.
             <WhatIfCard key={`${key}/${showEntered}`} p={proj.value} actions={acts} />
@@ -183,6 +188,7 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
             </Card>
           )}
 
+          <SectionLabel n={5}>On the map</SectionLabel>
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className={cn("overflow-hidden p-0", townCompare ? "lg:col-span-2" : "lg:col-span-3")}>
               <div className="relative h-full min-h-72">
@@ -192,7 +198,7 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
                   overrides={b.building_id ? { [b.building_id]: { co2_t: fp.data.total_t } } : undefined}
                   flyTo={b.lng != null && b.lat != null ? { lng: b.lng, lat: b.lat, zoom: 16 } : null}
                 />
-                <p className="absolute bottom-2 left-2 rounded bg-card/90 px-2 py-1 text-xs">Your building, with your {estimated ? "full-year estimate" : "real number"}</p>
+                <p className="glass absolute bottom-3 left-3 rounded-full px-3 py-1 text-xs">Your building, with your {estimated ? "full-year estimate" : "real number"}</p>
               </div>
             </Card>
             {townCompare && full.data && town.data && (
@@ -200,6 +206,7 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
             )}
           </div>
 
+          <SectionLabel n={6}>Sources</SectionLabel>
           <FactorsUsed fp={fp.data} />
         </>
       )}
@@ -207,17 +214,7 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
   );
 }
 
-function Stat({ label, value, unit, sub }: { label: string; value: string; unit?: string; sub?: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border bg-card p-5">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-2 tabular text-4xl font-semibold tracking-tight">
-        {value} {unit && <span className="text-base font-normal text-muted-foreground">{unit}</span>}
-      </p>
-      {sub && <p className="mt-1 text-sm text-muted-foreground">{sub}</p>}
-    </div>
-  );
-}
+const LEAD = "md:grid-cols-[1fr_1fr_1.3fr] md:[&>*]:border-t-0 md:[&>*+*]:border-l";
 
 const SCALED_SOURCE_NOTE = "Electricity is spread evenly over the year; gas follows Toronto's heating season.";
 const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
@@ -230,15 +227,15 @@ function EstimateNotice({ b, full, showEntered, onChange }: { b: Business; full:
       type="button"
       aria-pressed={on}
       onClick={() => onChange(value)}
-      className={cn("rounded-md px-3 py-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", on ? "bg-foreground text-background" : "hover:bg-muted")}
+      className={cn("rounded-full px-4 py-1.5 text-sm outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50", on ? "bg-white text-black" : "text-white/60 hover:text-white")}
     >
       {label}
     </button>
   );
   return (
-    <section aria-label="Full-year estimate" className="glass flex flex-col gap-4 rounded-xl p-5 lg:flex-row lg:items-start lg:justify-between">
+    <section aria-label="Full-year estimate" className="flex flex-col gap-5 rounded-2xl bg-card p-6 ring-1 ring-white/10 lg:flex-row lg:items-start lg:justify-between">
       <div className="max-w-3xl">
-        <h2 className="text-base font-medium">{showEntered ? "Showing only the bills you entered" : `This is an estimate for all of ${full.year}`}</h2>
+        <h2 className="text-lg font-medium">{showEntered ? "Showing only the bills you entered" : `This is an estimate for all of ${full.year}`}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           You have entered {list(est.scaled.map((r) => `${fmt(r.days)} days of ${(CATEGORIES[r.category]?.label ?? r.category).toLowerCase()}`))} for {full.year}, which comes to{" "}
           <span className="tabular text-foreground">{fmtT(est.entered_t)} t</span> CO₂e. Scaled to twelve months that is about{" "}
@@ -258,7 +255,7 @@ function EstimateNotice({ b, full, showEntered, onChange }: { b: Business; full:
         </details>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <div role="group" aria-label="Numbers to show" className="flex gap-1 rounded-lg border bg-card p-1">
+        <div role="group" aria-label="Numbers to show" className="flex gap-1 rounded-full border border-white/15 p-1">
           {option("Full-year estimate", !showEntered, false)}
           {option("Bills entered", showEntered, true)}
         </div>
@@ -274,21 +271,22 @@ function SmallLead({ fp, actions, estimated, partial }: { fp: Footprint; actions
   const cut = top.reduce((s, a) => s + a.reduction_t_per_year, 0);
   const intensity = fp.intensity_kg_m2 != null ? `${fmt(fp.intensity_kg_m2, 1)} kg/m² from fuel and electricity` : "All scopes";
   return (
-    <section aria-label="Summary" className="grid gap-4 md:grid-cols-[1fr_1fr_1.4fr]">
-      <Stat
+    <StatRow aria-label="Summary" className={LEAD}>
+      <StatCell
+        n={1}
         label={estimated ? `Estimated for all of ${fp.year}` : partial ? `Entered so far for ${fp.year}` : `Emitted in ${fp.year}`}
         value={fmtT(fp.total_t)}
         unit="t CO₂e"
-        sub={estimated && fp.estimate ? `${fmtT(fp.estimate.entered_t)} t entered so far. ${intensity}` : intensity}
+        note={estimated && fp.estimate ? `${fmtT(fp.estimate.entered_t)} t entered so far. ${intensity}` : intensity}
       />
-      <Stat
-        label="You could save"
+      <StatCell
+        n={2}
+        label="You could save a year"
         value={actions ? fmtCad(saved) : "…"}
-        unit="/ yr"
-        sub={actions ? (top.length ? `and cut ${fmtT(cut)} t with your top ${top.length === 1 ? "cut" : `${top.length} cuts`}` : "Add more data to unlock actions") : "Ranking actions…"}
+        note={actions ? (top.length ? `and cut ${fmtT(cut)} t with your top ${top.length === 1 ? "cut" : `${top.length} cuts`}` : "Add more data to unlock actions") : "Ranking actions…"}
       />
       <PlainTerms tonnes={fp.total_t} partial={partial} />
-    </section>
+    </StatRow>
   );
 }
 
@@ -296,17 +294,18 @@ function SmallLead({ fp, actions, estimated, partial }: { fp: Footprint; actions
 function PlainTerms({ tonnes, partial }: { tonnes: number; partial: boolean }) {
   const phrase = carsPhrase(tonnes);
   return (
-    <div className="rounded-xl border bg-card p-5">
-      <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <Car className="size-4" aria-hidden /> In plain terms
-      </p>
-      <p className="mt-2 text-2xl font-medium tracking-tight">{phrase[0].toUpperCase() + phrase.slice(1)}</p>
-      <p className="mt-1 text-sm text-muted-foreground">on the road for a year{partial ? ", from the bills entered so far" : ""}.</p>
-      <p className="mt-3 text-xs text-muted-foreground">
-        One car is <span className="tabular">{CAR_T_PER_YEAR}</span> t a year.{" "}
-        <a href={CAR_SOURCE_URL} target="_blank" rel="noreferrer" title={CAR_SOURCE} className="underline underline-offset-2">Source: Natural Resources Canada</a>
-      </p>
-    </div>
+    <StatCell
+      n={3}
+      label="In plain terms"
+      note={
+        <>
+          on the road for a year{partial ? ", from the bills entered so far" : ""}. One car is <span className="tabular">{CAR_T_PER_YEAR}</span> t a year.{" "}
+          <a href={CAR_SOURCE_URL} target="_blank" rel="noreferrer" title={CAR_SOURCE} className="underline decoration-white/30 underline-offset-4 hover:decoration-white">Source: Natural Resources Canada</a>
+        </>
+      }
+    >
+      <p className="text-[clamp(1.8rem,3vw,2.6rem)] leading-[1.05] font-light tracking-[-0.04em]">{phrase[0].toUpperCase() + phrase.slice(1)}</p>
+    </StatCell>
   );
 }
 
@@ -317,10 +316,13 @@ function TopCuts({ actions, total, estimated }: { actions: Action[]; total: numb
   const cuts = topCuts(actions);
   if (!cuts.length) return null;
   return (
-    <section aria-labelledby="top-cuts" className="space-y-4">
+    <section aria-labelledby="top-cuts" className="space-y-6">
+      <SectionLabel n={1}>Where to start</SectionLabel>
       <div>
-        <h2 id="top-cuts" className="text-xl font-medium">Your top {COUNT[cuts.length]}</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 id="top-cuts" className="text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.05] font-medium tracking-[-0.03em]">
+          Your top {COUNT[cuts.length]}. <span className="text-white/40">Start here.</span>
+        </h2>
+        <p className="mt-3 max-w-2xl text-white/60">
           The biggest cuts that pay for themselves within {PAYBACK_LIMIT_YEARS} years come first, then the cheapest per tonne.
           {estimated ? " Worked out from your full-year estimate." : ""}
         </p>
@@ -331,14 +333,14 @@ function TopCuts({ actions, total, estimated }: { actions: Action[]; total: numb
             <Card className="w-full">
               <CardHeader>
                 <CardTitle>
-                  <span className="tabular text-muted-foreground">{i + 1}.</span> {a.title}
+                  <span className="mr-2 font-mono text-[11px] font-normal text-white/35">[0{i + 1}]</span>{a.title}
                 </CardTitle>
                 <CardDescription>{a.description}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4">
-                <p className="tabular text-3xl font-semibold tracking-tight">
+                <p className="text-4xl leading-none font-light tracking-[-0.04em] tabular-nums">
                   {a.annual_savings_cad > 0 ? fmtCad(a.annual_savings_cad) : a.annual_savings_cad < 0 ? fmtCad(-a.annual_savings_cad) : "$0"}{" "}
-                  <span className="text-sm font-normal text-muted-foreground">
+                  <span className="text-sm font-normal tracking-normal text-white/40">
                     {a.annual_savings_cad > 0 ? "saved a year" : a.annual_savings_cad < 0 ? "added to bills a year" : "bill savings"}
                   </span>
                 </p>
@@ -365,8 +367,8 @@ function TopCuts({ actions, total, estimated }: { actions: Action[]; total: numb
                   )}
                 </dl>
                 {a.first_step && (
-                  <div className="mt-auto rounded-lg border bg-muted/40 p-3">
-                    <p className="text-xs font-medium text-muted-foreground">First step</p>
+                  <div className="mt-auto border-t border-white/15 pt-4">
+                    <p className="font-mono text-[11px] text-white/40">First step</p>
                     <p className="mt-1 text-sm">{a.first_step}</p>
                   </div>
                 )}
@@ -394,7 +396,7 @@ function WhatIfCard({ p, actions }: { p: Projection; actions: Action[] }) {
       <CardContent className="grid gap-6 lg:grid-cols-[1.7fr_1fr]">
         <div className="min-w-0">
           <ProjectionChart p={p} withActions={w.with_actions_t} actionsLabel="With the actions you picked" />
-          <dl aria-live="polite" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl aria-live="polite" className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
             <WhatIfStat label="Cut a year" value={`${fmtT(w.cut_t)} t`} sub={`${fmt(w.cut_pct)}% of your footprint`} />
             <WhatIfStat label="Saved a year" value={fmtCad(w.savings_cad)} sub="on energy and fuel bills" />
             <WhatIfStat label="Upfront" value={fmtCad(w.upfront_cad)} sub="before rebates" />
@@ -413,7 +415,7 @@ function WhatIfCard({ p, actions }: { p: Projection; actions: Action[] }) {
           <ul className="mt-3 space-y-0.5">
             {actions.map((a) => (
               <li key={a.id}>
-                <label className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-1.5 hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl px-2 py-1.5 hover:bg-white/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                   <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-foreground outline-none" checked={on.includes(a.id)} onChange={() => toggle(a.id)} />
                   <span className="min-w-0">
                     <span className="block text-sm">{a.title}</span>
@@ -441,9 +443,9 @@ function WhatIfCard({ p, actions }: { p: Projection; actions: Action[] }) {
 
 function WhatIfStat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="rounded-lg border bg-card p-3">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 tabular text-lg font-medium">{value}</dd>
+    <div className="border-t border-white/15 pt-3">
+      <dt className="font-mono text-[11px] text-white/40">{label}</dt>
+      <dd className="mt-2 text-2xl leading-none font-light tracking-[-0.03em] tabular-nums">{value}</dd>
       <dd className="text-xs text-muted-foreground">{sub}</dd>
     </div>
   );
@@ -502,25 +504,25 @@ function LargeLead({ b, fp, bench, estimated, partial }: { b: Business; fp: Foot
     { done: false, text: "Submit through Portfolio Manager to Ontario's EWRB" },
   ];
   return (
-    <section aria-label="Summary" className="grid gap-4 md:grid-cols-[1fr_1fr_1.4fr]">
-      <Stat
+    <StatRow aria-label="Summary" className={LEAD}>
+      <StatCell
+        n={1}
         label={`Intensity ${when}`}
         value={fp.intensity_kg_m2 != null ? fmt(fp.intensity_kg_m2, 1) : "—"}
         unit="kg CO₂e/m²"
-        sub={median != null ? `Peer median ${fmt(median, 1)} kg/m² (scope 1 + 2)` : "Scope 1 + 2 per m² of floor area"}
+        note={median != null ? `Peer median ${fmt(median, 1)} kg/m² (scope 1 + 2)` : "Scope 1 + 2 per m² of floor area"}
       />
-      <Stat
+      <StatCell
+        n={2}
         label={`Total ${when}`}
         value={fmtT(fp.total_t)}
         unit="t CO₂e"
-        sub={<>{fmt(b.floor_area_m2)} m², all scopes. About {carsPhrase(fp.total_t)} on the road for a year (<a href={CAR_SOURCE_URL} target="_blank" rel="noreferrer" title={CAR_SOURCE} className="underline underline-offset-2">{CAR_T_PER_YEAR} t each, NRCan</a>).</>}
+        note={<>{fmt(b.floor_area_m2)} m², all scopes. About {carsPhrase(fp.total_t)} on the road for a year (<a href={CAR_SOURCE_URL} target="_blank" rel="noreferrer" title={CAR_SOURCE} className="underline underline-offset-2">{CAR_T_PER_YEAR} t each, NRCan</a>).</>}
       />
-      <div className="rounded-xl border bg-card p-5">
-        <p className="flex items-center gap-2 text-xs font-medium text-ember">
-          <CalendarClock className="size-4" aria-hidden /> Ontario EWRB report due
-        </p>
-        <p className="mt-2 text-lg font-medium">
-          July 1, {due.getFullYear()} <span className="text-sm font-normal text-muted-foreground">· {days} days</span>
+      <StatCell n={3} label="Ontario EWRB report due" className="justify-start">
+       <div>
+        <p className="text-[clamp(1.8rem,3vw,2.6rem)] leading-[1.05] font-light tracking-[-0.04em]">
+          July 1, {due.getFullYear()} <span className="text-[0.45em] tracking-normal text-white/40">in {days} days</span>
         </p>
         <p className="text-xs text-muted-foreground">Buildings 50,000+ sq ft report energy and water yearly (O. Reg. 506/18).</p>
         <ul className="mt-3 space-y-1.5 text-sm">
@@ -534,8 +536,9 @@ function LargeLead({ b, fp, bench, estimated, partial }: { b: Business; fp: Foot
         <a href="https://www.ontario.ca/page/report-energy-and-water-use-large-buildings" className="mt-3 inline-flex items-center gap-1 text-sm underline underline-offset-2" target="_blank" rel="noreferrer">
           Ontario reporting guide <ExternalLink className="size-3" aria-hidden />
         </a>
-      </div>
-    </section>
+       </div>
+      </StatCell>
+    </StatRow>
   );
 }
 

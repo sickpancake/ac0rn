@@ -3,6 +3,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "rec
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { CATEGORIES, SCOPE_COLOR, SCOPE_LABEL, fmt, fmtCad, fmtT } from "@/lib/categories";
 import type { Action, Footprint, Projection, Scope } from "@/lib/contracts";
+import { axisDigits } from "@/lib/insights";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -36,12 +37,13 @@ export function ScopeSplit({ fp }: { fp: Footprint }) {
 const monthConfig = { t: { label: "tCO₂e", color: "var(--primary)" } } satisfies ChartConfig;
 export function MonthlyChart({ fp }: { fp: Footprint }) {
   const data = fp.by_month.map((m) => ({ ...m, label: MONTHS[Number(m.month.slice(5, 7)) - 1] ?? m.month }));
+  const digits = axisDigits(Math.max(0, ...fp.by_month.map((m) => m.t)));
   return (
     <ChartContainer config={monthConfig} className="aspect-auto h-56 w-full" aria-label={`Monthly emissions for ${fp.year}`} role="img">
       <BarChart data={data} margin={{ left: -12, right: 4 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="label" tickLine={false} axisLine={false} />
-        <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(v: number) => fmt(v, 1)} />
+        <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => fmt(v, digits)} />
         <ChartTooltip content={<ChartTooltipContent formatter={(v) => `${fmtT(Number(v))} tCO₂e`} hideIndicator />} />
         <Bar dataKey="t" fill="var(--color-t)" radius={[4, 4, 0, 0]} />
       </BarChart>

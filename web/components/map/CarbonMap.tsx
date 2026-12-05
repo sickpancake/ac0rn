@@ -18,7 +18,7 @@ const MAX_PITCH = 60;
 const BASE_FALLBACK: StyleSpecification = {
   version: 8,
   sources: {},
-  layers: [{ id: "background", type: "background", paint: { "background-color": "#f1efe8" } }],
+  layers: [{ id: "background", type: "background", paint: { "background-color": "#141414" } }],
 };
 let protocol: Protocol | undefined;
 
@@ -160,7 +160,7 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
           const { co2_t: actual } = map.getFeatureState({ source: BUILDINGS, sourceLayer: "buildings", id: feature.id }) ?? {};
           const value = actual ?? feature.properties.co2_t;
           const estimate = data.sample ? "Sample" : "Estimated";
-          const text = `${format.format(value)} t CO₂e/yr · ${actual == null ? estimate : "Reported"}`;
+          const text = `${format.format(value)} t CO₂e a year (${actual == null ? estimate : "reported"})`;
           if (popup && hoverText !== text) {
             popup.setText(text);
             hoverText = text;
@@ -235,12 +235,12 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
 
   const scale = showGrid ? GRID_SCALE : BUILDING_SCALE;
   return (
-    <section className={cn("relative isolate h-full min-h-64 w-full overflow-hidden bg-[#f1efe8]", className)} aria-label="Oakville carbon map">
+    <section className={cn("relative isolate h-full min-h-64 w-full overflow-hidden bg-background", className)} aria-label="Oakville carbon map">
       <div className="absolute inset-0"><div ref={container} className="size-full" /></div>
-      <div className="absolute right-3 top-3 flex rounded-lg bg-white p-1 text-sm font-semibold text-slate-800 shadow-sm" role="group" aria-label="Map display mode">
+      <div className="glass absolute right-3 top-3 flex rounded-lg p-1 text-sm font-medium text-foreground" role="group" aria-label="Map display mode">
         {(["3D", "2D"] as const).map((display) => (
           <button key={display} type="button" disabled={!ready} aria-pressed={mode === display}
-            className="min-h-8 rounded-md px-3 aria-pressed:bg-slate-800 aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="min-h-8 rounded-md px-3 aria-pressed:bg-foreground aria-pressed:text-background focus-visible:outline-2 focus-visible:outline-offset-2"
             onClick={() => {
               manualMode.current = true;
               if (instance.current) updateMode(instance.current, display === "3D");
@@ -249,9 +249,9 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
           </button>
         ))}
       </div>
-      {error && <p role="status" className="absolute left-1/2 top-1/2 -translate-x-1/2 rounded bg-white p-3 text-sm text-slate-800">{error}</p>}
-      <aside aria-label="Emissions legend" className="absolute bottom-9 left-3 rounded-lg bg-white px-3 py-2 text-xs text-slate-800 shadow-sm">
-        <p className="font-semibold">{showGrid ? "Per grid cell" : "Per building"} · t CO₂e/yr</p>
+      {error && <p role="status" className="absolute left-1/2 top-1/2 -translate-x-1/2 glass rounded-lg p-3 text-sm">{error}</p>}
+      <aside aria-label="Emissions legend" className="glass absolute bottom-9 left-3 rounded-lg px-3 py-2 text-xs text-foreground">
+        <p className="font-medium">Tonnes CO₂e a year, {showGrid ? "per grid cell" : "per building"}</p>
         <div className="mt-1 grid min-w-44 grid-cols-5 tabular-nums">
           {scale.map((value, i) => (
             <span key={value} className="text-center">
@@ -260,7 +260,7 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
             </span>
           ))}
         </div>
-        {sample && <p className="mt-1.5 text-slate-600">Oakville sample · synthetic values</p>}
+        {sample && <p className="mt-1.5 text-muted-foreground">Sample buildings with made-up values</p>}
       </aside>
       {debug && <pre ref={debugText} className="pointer-events-none absolute right-3 top-16 rounded bg-slate-900/90 p-2 text-xs text-white" />}
     </section>

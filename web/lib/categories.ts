@@ -93,7 +93,7 @@ export function modeReason(mode: Mode, floorM2: number, type: BusinessType): str
 }
 
 export const MODE_LABEL: Record<Mode, string> = { small_business: "Small business", large_property: "Large property" };
-export const SCOPE_LABEL: Record<Scope, string> = { 1: "Scope 1 · fuel on site", 2: "Scope 2 · electricity", 3: "Scope 3 · supply chain" };
+export const SCOPE_LABEL: Record<Scope, string> = { 1: "Scope 1: fuel on site", 2: "Scope 2: electricity", 3: "Scope 3: supply chain" };
 export const SCOPE_COLOR: Record<Scope, string> = { 1: "var(--chart-1)", 2: "var(--chart-2)", 3: "var(--chart-3)" };
 
 export const fmt = (n: number, digits = 0) =>

@@ -7,13 +7,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-host-grotesk);
   --color-ember: var(--ember);
   --color-moss: var(--moss);
   --color-paper: var(--paper);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-fraunces);
+  --font-mono: var(--font-host-grotesk); /* one family everywhere; numbers stay tabular */
+  --font-heading: var(--font-host-grotesk);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -52,99 +51,98 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-  /* Warm paper, forest ink, ember for carbon. Contrast checked for body text (>= 4.5:1). */
-  --background: oklch(0.975 0.012 85);
-  --foreground: oklch(0.23 0.035 155);
-  --card: oklch(0.993 0.006 85);
-  --card-foreground: oklch(0.23 0.035 155);
-  --popover: oklch(0.993 0.006 85);
-  --popover-foreground: oklch(0.23 0.035 155);
-  --primary: oklch(0.36 0.075 155);
-  --primary-foreground: oklch(0.98 0.012 85);
-  --secondary: oklch(0.935 0.02 120);
-  --secondary-foreground: oklch(0.28 0.05 155);
-  --muted: oklch(0.945 0.016 85);
-  --muted-foreground: oklch(0.46 0.03 155);
-  --accent: oklch(0.93 0.035 70);
-  --accent-foreground: oklch(0.3 0.06 45);
-  --destructive: oklch(0.55 0.2 27);
-  --border: oklch(0.88 0.02 85);
-  --input: oklch(0.86 0.02 85);
-  --ring: oklch(0.55 0.1 155);
-  --ember: oklch(0.6 0.17 42);
-  --moss: oklch(0.55 0.12 140);
-  --paper: oklch(0.975 0.012 85);
-  /* scope 1 ember, scope 2 amber, scope 3 teal, then slate and moss */
-  --chart-1: oklch(0.6 0.17 42);
-  --chart-2: oklch(0.76 0.14 78);
-  --chart-3: oklch(0.5 0.08 185);
-  --chart-4: oklch(0.55 0.03 250);
-  --chart-5: oklch(0.6 0.12 140);
-  --radius: 0.5rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
 
-.dark {
-  --background: oklch(0.145 0 0);
+/*
+  Matte black, frosted glass, white. Nothing else.
+  - matte: neutral black with a fine grain, so it reads as a surface rather than a void
+  - glass: white at low opacity over that grain, blurred, with a lit top edge
+  - white: ink, and the only "colour" data gets; series differ by opacity and dash, not hue
+*/
+:root {
+  color-scheme: dark;
+  --black: oklch(0.16 0 0);
+  --background: var(--black);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
+  --card: oklch(1 0 0 / 4.5%);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.21 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: var(--black);
+  --secondary: oklch(1 0 0 / 8%);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(1 0 0 / 7%);
+  --muted-foreground: oklch(1 0 0 / 62%);
+  --accent: oklch(1 0 0 / 8%);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(1 0 0 / 55%);
+  /* Legacy names kept so existing classes still resolve: "moss" = full white (good, saves), "ember" = half white (carbon, costs). */
+  --moss: oklch(0.985 0 0);
+  --ember: oklch(1 0 0 / 52%);
+  --paper: var(--black);
+  --chart-1: oklch(0.985 0 0);
+  --chart-2: oklch(1 0 0 / 60%);
+  --chart-3: oklch(1 0 0 / 32%);
+  --chart-4: oklch(1 0 0 / 20%);
+  --chart-5: oklch(1 0 0 / 80%);
+  --radius: 0.75rem;
+  --sidebar: oklch(1 0 0 / 2.5%);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: oklch(0.985 0 0);
+  --sidebar-primary-foreground: var(--black);
+  --sidebar-accent: oklch(1 0 0 / 7%);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: oklch(1 0 0 / 55%);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
   }
-}
-@layer base {
-  h1, h2, h3 {
-    font-family: var(--font-fraunces), ui-serif, Georgia, serif;
-    font-optical-sizing: auto;
-    letter-spacing: -0.015em;
+  body {
+    @apply text-foreground matte;
+    font-feature-settings: "ss01";
   }
-  .tabular { font-variant-numeric: tabular-nums; }
+  h1, h2, h3 {
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .tabular, .font-mono { font-variant-numeric: tabular-nums; }
 }
+
+/* The matte finish: flat black plus a 3% grain. Glass panels sit on it. */
+@utility matte {
+  background-color: var(--black);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Frosted glass: for floating panels over the map and the grain. */
+@utility glass {
+  background-color: oklch(1 0 0 / 5%);
+  backdrop-filter: blur(20px) saturate(1.2);
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 9%), 0 0 0 1px oklch(1 0 0 / 9%);
+}
+
+/* MapLibre's own chrome (zoom buttons, hover card, credits) in glass too. */
+.maplibregl-ctrl-group,
+.maplibregl-popup-content,
+.maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-ctrl-attrib {
+  @apply glass text-foreground;
+  background-color: oklch(0.2 0 0 / 70%) !important;
+}
+.maplibregl-ctrl-group button + button { border-top-color: var(--border) !important; }
+.maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+.maplibregl-ctrl-attrib a { color: var(--muted-foreground) !important; }
+.maplibregl-popup-tip { display: none; }
+.maplibregl-ctrl-attrib { font-size: 10px; line-height: 1.4; }
 
 /* Black pages paint the body black too, so pulling past the top or bottom shows black, not paper. */
 body:has(.page-black) {
@@ -175,4 +173,9 @@ body:has(.page-black) {
 }
 @keyframes timeline-draw {
   from { clip-path: inset(0 100% 100% 0); }
+}
+
+/* The landing's small metadata labels stay monospace (docs/LANDING_DESIGN_NOTES.md); the app uses one family. */
+.page-black .font-mono {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
 }

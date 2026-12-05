@@ -1,7 +1,7 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { FileSource, PMTiles, TileType } from "pmtiles";
 
-export const BASEMAP = "https://tiles.openfreemap.org/styles/liberty";
+export const BASEMAP = "https://tiles.openfreemap.org/styles/dark";
 export const BUILDING_ZOOM = 14;
 export const PITCH = 55;
 export const BUILDINGS = "oakville-buildings";
@@ -11,8 +11,9 @@ export const FOOTPRINTS = "oakville-footprints";
 
 export const BUILDING_SCALE = [0, 10, 30, 100, 300];
 export const GRID_SCALE = [0, 100, 300, 1_000, 3_000];
-export const COLORS = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"];
-const SELECTED = "#ff805b";
+// Low carbon fades into the black basemap, high carbon glows white.
+export const COLORS = ["#2b2b2b", "#4a4a4a", "#7a7a7a", "#b3b3b3", "#f2f2f2"];
+const SELECTED = "#ffffff";
 const ANNUAL: ExpressionSpecification = ["number", ["get", "co2_t"], 0];
 
 function colorScale(value: ExpressionSpecification, stops: number[]): ExpressionSpecification {
@@ -82,7 +83,7 @@ export function carbonStyle(
     {
       id: FOOTPRINTS, type: "fill", source: BUILDINGS, "source-layer": "buildings",
       minzoom: BUILDING_ZOOM, layout: { visibility: "none" },
-      paint: { "fill-color": buildingColor, "fill-outline-color": "#33284a" },
+      paint: { "fill-color": buildingColor, "fill-outline-color": "#000000" },
     },
   ];
   layers.splice(labels === -1 ? layers.length : labels, 0, ...carbon);

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { FileSource, PMTiles } from "pmtiles";
 import {
-  BUILDINGS, EXTRUSIONS, FOOTPRINTS, OAKVILLE_BOUNDS, OAKVILLE_PROTOCOL, oakvilleStyle,
+  BUILDINGS, EXTRUSIONS, FOOTPRINTS, footprintVisible, OAKVILLE_BOUNDS, OAKVILLE_PROTOCOL, oakvilleStyle,
   OUTSIDE_OAKVILLE, PITCH, TOWN_ZOOM, WIDE_BUILDINGS, WIDE_FOOTPRINTS,
 } from "./oakville-style.ts";
 
@@ -53,4 +53,12 @@ test("Oakville retains building footprints at town zoom and masks the surroundin
   const south = Math.min(...ring.map(([, lat]) => lat));
   const north = Math.max(...ring.map(([, lat]) => lat));
   assert.deepEqual(OAKVILLE_BOUNDS, [west, south, east, north]);
+});
+
+test("footprintVisible matches wide footprint opacity thresholds", () => {
+  assert.equal(footprintVisible(TOWN_ZOOM, 500), false);
+  assert.equal(footprintVisible(TOWN_ZOOM, 900), true);
+  assert.equal(footprintVisible(12, 200), false);
+  assert.equal(footprintVisible(12, 300), true);
+  assert.equal(footprintVisible(13, 50), true);
 });

@@ -9,7 +9,7 @@ import MapViewport from "./MapViewport";
 import styles from "./map.module.css";
 import {
   ANGLED_FOOTPRINT_OPACITY, BUILDING_SCALE, BUILDING_ZOOM, BUILDINGS, COLORS, EXTRUSIONS, EXTRUSION_MIN_ZOOM,
-  FLAT_FOOTPRINT_OPACITY, FOOTPRINTS, loadArchive, OAKVILLE_BOUNDS, OAKVILLE_PROTOCOL, oakvilleStyle,
+  FLAT_FOOTPRINT_OPACITY, FOOTPRINTS, footprintVisible, loadArchive, OAKVILLE_BOUNDS, OAKVILLE_PROTOCOL, oakvilleStyle,
   OUTSIDE_OAKVILLE, PITCH, WIDE_BUILDINGS, WIDE_FOOTPRINTS,
 } from "./oakville-style";
 import { monitorFrameRate, softwareRenderer } from "./performance";
@@ -123,8 +123,11 @@ export default function OakvilleMap({ selectedId, onSelect, overrides, flyTo, cl
     const hovered = (event: MapMouseEvent) => {
       const layer = buildingLayer();
       if (!map.getLayer(layer)) return;
-      const feature = map.queryRenderedFeatures(event.point, { layers: [OUTSIDE_OAKVILLE, layer] })[0];
-      if (feature?.layer.id === layer) return feature;
+      const zoom = map.getZoom();
+      for (const feature of map.queryRenderedFeatures(event.point, { layers: [OUTSIDE_OAKVILLE, layer] })) {
+        if (feature.layer.id === OUTSIDE_OAKVILLE) return;
+        if (layer !== WIDE_FOOTPRINTS || footprintVisible(zoom, Number(feature.properties.area_m2 ?? 0))) return feature;
+      }
     };
     const popup = new Popup({ closeButton: false, closeOnClick: false, className: styles.tooltip, offset: 12 });
     let hoverText = "";

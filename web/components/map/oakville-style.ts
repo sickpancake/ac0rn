@@ -30,6 +30,17 @@ function footprintOpacity(fullZoomOpacity: number): ExpressionSpecification {
     FULL_EXTRUSION_ZOOM, fullZoomOpacity];
 }
 
+export function footprintVisible(zoom: number, areaM2: number): boolean {
+  if (zoom >= EXTRUSION_MIN_ZOOM) return true;
+  const ramp = (lo: number, hi: number) => Math.max(0, Math.min(1, (areaM2 - lo) / (hi - lo)));
+  const atTown = ramp(700, 1800);
+  const atMid = ramp(220, 750);
+  const opacity = zoom <= TOWN_ZOOM ? atTown
+    : zoom <= 12.5 ? atTown + ((zoom - TOWN_ZOOM) / (12.5 - TOWN_ZOOM)) * (atMid - atTown)
+    : atMid + ((zoom - 12.5) / (EXTRUSION_MIN_ZOOM - 12.5)) * (1 - atMid);
+  return opacity > 0;
+}
+
 export const ANGLED_FOOTPRINT_OPACITY = footprintOpacity(0);
 export const FLAT_FOOTPRINT_OPACITY = footprintOpacity(1);
 const SELECTED = "#ffffff";

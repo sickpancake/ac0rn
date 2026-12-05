@@ -13,13 +13,13 @@ Pick ONE task, put your name next to it in the team chat, and do it start to fin
    ```
 4. Stuck for more than 15 minutes? Post a screenshot in the team chat. Don't silently keep trying.
 
-Status right now: API, maths, database and map data are done and merged. The web screens are in PR #4, and the 3D map is still being built.
+Status right now: everything is merged into `main`: API, maths, database (Supabase tables made and loaded), map data, web screens and the 3D map. Deploying (Task 1) can start now.
 
 ---
 
 ## Task 1: Put the app online (Railway) — the teammate with Railway Pro
 
-**Time:** about 45 minutes. **No coding.** Wait until PR #4 (web screens) is merged before step 4.
+**Time:** about 45 minutes. **No coding.**
 
 1. Go to railway.com → **New Project** → **Deploy from GitHub repo** → pick `sickpancake/ac0rn`.
 2. That creates one service. Click it → **Settings**:

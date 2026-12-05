@@ -52,7 +52,7 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
     sample: boolean;
     debug: boolean;
   }>();
-  const [showGrid, setShowGrid] = useState(false);
+  const [showOverview, setShowOverview] = useState(false);
   const [error, setError] = useState<string>();
   const previousState = useRef<{ ready: number; selectedId: CarbonMapProps["selectedId"]; overrides: CarbonMapProps["overrides"] }>({
     ready: 0, selectedId: null, overrides: undefined,
@@ -127,7 +127,7 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
       updateMode(map, is3D.current);
       setReady((revision) => revision + 1);
     });
-    map.on("zoom", () => setShowGrid(map.getZoom() < BUILDING_ZOOM));
+    map.on("zoom", () => setShowOverview(map.getZoom() < BUILDING_ZOOM));
     map.on("click", (event) => {
       const feature = hovered(event);
       const building = feature && buildingDetails(map, feature, event);
@@ -210,7 +210,7 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
     else map.flyTo(camera);
   }, [ready, lng, lat, zoom]);
 
-  const scale = showGrid ? GRID_SCALE : BUILDING_SCALE;
+  const scale = showOverview ? GRID_SCALE : BUILDING_SCALE;
   return (
     <MapViewport label="Oakville carbon map" className={className} options={data?.options} error={error} onMount={mount}>
       <div className={styles.mode} role="group" aria-label="Map display mode">
@@ -225,8 +225,8 @@ export default function CarbonMap({ selectedId, onSelect, overrides, flyTo, clas
         ))}
       </div>
       {ready > 0 && <aside aria-label="Emissions legend" className={styles.legend}>
-        <p>{showGrid ? "Per grid cell" : "Per building"} · t CO₂e/yr</p>
-        <div className={styles.scale}>
+        <p>{showOverview ? "Area totals" : "Per building"} · t CO₂e/yr</p>
+        <div className={styles.scale} data-overview={showOverview}>
           {scale.map((value, i) => (
             <span key={value}>
               <i aria-hidden style={{ backgroundColor: COLORS[i] }} />

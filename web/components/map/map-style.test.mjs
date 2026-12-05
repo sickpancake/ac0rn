@@ -5,7 +5,7 @@ import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { FileSource, PMTiles } from "pmtiles";
 import { BUILDING_ZOOM, carbonStyle, EXTRUSIONS, FOOTPRINTS, GRID, PITCH } from "./map-style.ts";
 
-test("Oakville’s MapLibre style switches at the same zoom in angled and flat views", async () => {
+test("Oakville’s MapLibre style fades buildings into area dots in angled and flat views", async () => {
   const bytes = await readFile(new URL("./oakville-sample.pmtiles", import.meta.url));
   const archive = new PMTiles(new FileSource(new File([bytes], "oakville.pmtiles")));
   const style = carbonStyle({ archive, header: await archive.getHeader(), overture: false });
@@ -13,9 +13,16 @@ test("Oakville’s MapLibre style switches at the same zoom in angled and flat v
   assert.equal(PITCH, 45);
 
   const layer = (id) => style.layers.find((entry) => entry.id === id);
-  assert.equal(layer(GRID).maxzoom, BUILDING_ZOOM);
-  assert.equal(layer(FOOTPRINTS).minzoom, BUILDING_ZOOM);
-  assert.equal(layer(EXTRUSIONS).minzoom, BUILDING_ZOOM);
-  assert.deepEqual(layer(EXTRUSIONS).paint["fill-extrusion-height"], ["number", ["get", "h"], 0]);
+  const overview = layer(GRID);
+  const angled = layer(EXTRUSIONS);
+  const flat = layer(FOOTPRINTS);
+  assert.equal(overview.type, "symbol");
+  assert.equal(overview.layout["symbol-placement"], "point");
+  assert(angled.minzoom < BUILDING_ZOOM && BUILDING_ZOOM < overview.maxzoom);
+  assert.equal(flat.minzoom, angled.minzoom);
+  assert.deepEqual(angled.paint["fill-extrusion-opacity"], flat.paint["fill-opacity"]);
+  assert.deepEqual(angled.paint["fill-extrusion-height"], [
+    "interpolate", ["linear"], ["zoom"], angled.minzoom, 0, overview.maxzoom, ["number", ["get", "h"], 0],
+  ]);
   assert.match(style.sources.openmaptiles.attribution, /OpenStreetMap contributors/);
 });

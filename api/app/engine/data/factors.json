@@ -1,0 +1,222 @@
+[
+  {
+    "category": "electricity",
+    "subcategory": null,
+    "unit": "kWh",
+    "kg_co2e_per_unit": 0.073,
+    "scope": 2,
+    "source": "ECCC Emission Factors and Reference Values v4.0 (2026), Table 5.4 Ontario consumption intensity 73 g CO2e/kWh (NIR 1990-2024, 2024 data)",
+    "source_url": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "year": 2024
+  },
+  {
+    "category": "natural_gas",
+    "subcategory": null,
+    "unit": "m3",
+    "kg_co2e_per_unit": 1.931311,
+    "scope": 1,
+    "source": "ECCC Emission Factors and Reference Values v4.0 (2026), Tables 1.4 + 2.4 (Ontario marketable; commercial/institutional CH4, N2O)",
+    "source_url": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "year": 2024
+  },
+  {
+    "category": "gasoline",
+    "subcategory": null,
+    "unit": "L",
+    "kg_co2e_per_unit": 2.3151,
+    "scope": 1,
+    "source": "ECCC Emission Factors and Reference Values v4.0 (2026), Table 4.4 Motor Gasoline",
+    "source_url": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "year": 2024
+  },
+  {
+    "category": "diesel",
+    "subcategory": null,
+    "unit": "L",
+    "kg_co2e_per_unit": 2.689014,
+    "scope": 1,
+    "source": "ECCC Emission Factors and Reference Values v4.0 (2026), Table 4.4 Diesel",
+    "source_url": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "year": 2024
+  },
+  {
+    "category": "propane",
+    "subcategory": null,
+    "unit": "L",
+    "kg_co2e_per_unit": 1.544292,
+    "scope": 1,
+    "source": "ECCC Emission Factors and Reference Values v4.0 (2026), Table 3.4 Propane - All Other Uses",
+    "source_url": "https://publications.gc.ca/collections/collection_2026/eccc/En84-294-2026-eng.pdf",
+    "year": 2024
+  },
+  {
+    "category": "refrigerant",
+    "subcategory": "R-410A",
+    "unit": "kg",
+    "kg_co2e_per_unit": 1923.5,
+    "scope": 1,
+    "source": "GGPPA Schedule 3 GWPs (IPCC AR5 100-year); blends by mass fraction",
+    "source_url": "https://laws-lois.justice.gc.ca/eng/acts/G-11.55/page-28.html",
+    "year": 2023
+  },
+  {
+    "category": "refrigerant",
+    "subcategory": "R-404A",
+    "unit": "kg",
+    "kg_co2e_per_unit": 3942.8,
+    "scope": 1,
+    "source": "GGPPA Schedule 3 GWPs (IPCC AR5 100-year); blends by mass fraction",
+    "source_url": "https://laws-lois.justice.gc.ca/eng/acts/G-11.55/page-28.html",
+    "year": 2023
+  },
+  {
+    "category": "refrigerant",
+    "subcategory": "R-407C",
+    "unit": "kg",
+    "kg_co2e_per_unit": 1624.21,
+    "scope": 1,
+    "source": "GGPPA Schedule 3 GWPs (IPCC AR5 100-year); blends by mass fraction",
+    "source_url": "https://laws-lois.justice.gc.ca/eng/acts/G-11.55/page-28.html",
+    "year": 2023
+  },
+  {
+    "category": "refrigerant",
+    "subcategory": "R-507A",
+    "unit": "kg",
+    "kg_co2e_per_unit": 3985.0,
+    "scope": 1,
+    "source": "GGPPA Schedule 3 GWPs (IPCC AR5 100-year); blends by mass fraction",
+    "source_url": "https://laws-lois.justice.gc.ca/eng/acts/G-11.55/page-28.html",
+    "year": 2023
+  },
+  {
+    "category": "refrigerant",
+    "subcategory": "R-134a",
+    "unit": "kg",
+    "kg_co2e_per_unit": 1300,
+    "scope": 1,
+    "source": "GGPPA Schedule 3 GWPs (IPCC AR5 100-year); blends by mass fraction",
+    "source_url": "https://laws-lois.justice.gc.ca/eng/acts/G-11.55/page-28.html",
+    "year": 2023
+  },
+  {
+    "category": "refrigerant",
+    "subcategory": "R-32",
+    "unit": "kg",
+    "kg_co2e_per_unit": 677,
+    "scope": 1,
+    "source": "GGPPA Schedule 3 GWPs (IPCC AR5 100-year); blends by mass fraction",
+    "source_url": "https://laws-lois.justice.gc.ca/eng/acts/G-11.55/page-28.html",
+    "year": 2023
+  },
+  {
+    "category": "refrigerant",
+    "subcategory": "R-22",
+    "unit": "kg",
+    "kg_co2e_per_unit": 1760,
+    "scope": 1,
+    "source": "IPCC AR5 GWP-100 (HCFC-22 is not in GGPPA Schedule 3)",
+    "source_url": "https://laws-lois.justice.gc.ca/eng/acts/G-11.55/page-28.html",
+    "year": 2023
+  },
+  {
+    "category": "refrigerant",
+    "subcategory": "R-744",
+    "unit": "kg",
+    "kg_co2e_per_unit": 1,
+    "scope": 1,
+    "source": "GGPPA Schedule 3 GWPs (IPCC AR5 100-year); blends by mass fraction",
+    "source_url": "https://laws-lois.justice.gc.ca/eng/acts/G-11.55/page-28.html",
+    "year": 2023
+  },
+  {
+    "category": "waste",
+    "subcategory": "landfill",
+    "unit": "kg",
+    "kg_co2e_per_unit": 0.520533,
+    "scope": 3,
+    "source": "UK DESNZ GHG conversion factors 2025 (no Canadian equivalent published): commercial and industrial waste, landfill",
+    "source_url": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+    "year": 2025
+  },
+  {
+    "category": "waste",
+    "subcategory": "recycling",
+    "unit": "kg",
+    "kg_co2e_per_unit": 0.004686,
+    "scope": 3,
+    "source": "UK DESNZ GHG conversion factors 2025 (no Canadian equivalent published): recycling (open/closed loop)",
+    "source_url": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+    "year": 2025
+  },
+  {
+    "category": "waste",
+    "subcategory": "compost",
+    "unit": "kg",
+    "kg_co2e_per_unit": 0.008983,
+    "scope": 3,
+    "source": "UK DESNZ GHG conversion factors 2025 (no Canadian equivalent published): food and drink waste, composting",
+    "source_url": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+    "year": 2025
+  },
+  {
+    "category": "freight",
+    "subcategory": null,
+    "unit": "tkm",
+    "kg_co2e_per_unit": 0.10163,
+    "scope": 3,
+    "source": "UK DESNZ GHG conversion factors 2025 (no Canadian equivalent published): HGV (all diesel), average laden",
+    "source_url": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+    "year": 2025
+  },
+  {
+    "category": "business_travel",
+    "subcategory": "car",
+    "unit": "km",
+    "kg_co2e_per_unit": 0.16725,
+    "scope": 3,
+    "source": "UK DESNZ GHG conversion factors 2025 (no Canadian equivalent published): average car, unknown fuel",
+    "source_url": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+    "year": 2025
+  },
+  {
+    "category": "business_travel",
+    "subcategory": "air_short",
+    "unit": "km",
+    "kg_co2e_per_unit": 0.12786,
+    "scope": 3,
+    "source": "UK DESNZ GHG conversion factors 2025 (no Canadian equivalent published): short-haul flight, average passenger, with RF",
+    "source_url": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+    "year": 2025
+  },
+  {
+    "category": "business_travel",
+    "subcategory": "air_long",
+    "unit": "km",
+    "kg_co2e_per_unit": 0.15282,
+    "scope": 3,
+    "source": "UK DESNZ GHG conversion factors 2025 (no Canadian equivalent published): long-haul flight, average passenger, with RF",
+    "source_url": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+    "year": 2025
+  },
+  {
+    "category": "business_travel",
+    "subcategory": "rail",
+    "unit": "km",
+    "kg_co2e_per_unit": 0.03546,
+    "scope": 3,
+    "source": "UK DESNZ GHG conversion factors 2025 (no Canadian equivalent published): national rail (UK mix, VIA is diesel so likely low)",
+    "source_url": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+    "year": 2025
+  },
+  {
+    "category": "commuting",
+    "subcategory": null,
+    "unit": "km",
+    "kg_co2e_per_unit": 0.16725,
+    "scope": 3,
+    "source": "UK DESNZ GHG conversion factors 2025 (no Canadian equivalent published): average car, unknown fuel (assumes car commuting)",
+    "source_url": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+    "year": 2025
+  }
+]

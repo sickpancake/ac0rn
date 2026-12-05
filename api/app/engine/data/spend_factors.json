@@ -1,0 +1,82 @@
+[
+  {
+    "subcategory": "food_and_beverage",
+    "label": "Food and beverage",
+    "kg_co2e_per_cad": 0.3082,
+    "source": "US EPA USEEIO v1.3 supply-chain factors, NAICS 311991 Perishable prepared food, 0.401 kg/2022 USD / 1.3013 CAD per USD (Bank of Canada 2022 average); not inflation-adjusted",
+    "source_url": "https://pasteur.epa.gov/uploads/10.23719/1531143/SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv",
+    "year": 2022
+  },
+  {
+    "subcategory": "office_supplies",
+    "label": "Office supplies",
+    "kg_co2e_per_cad": 0.2036,
+    "source": "US EPA USEEIO v1.3 supply-chain factors, NAICS 339940 Office supplies (except paper), 0.265 kg/2022 USD / 1.3013 CAD per USD (Bank of Canada 2022 average); not inflation-adjusted",
+    "source_url": "https://pasteur.epa.gov/uploads/10.23719/1531143/SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv",
+    "year": 2022
+  },
+  {
+    "subcategory": "it_equipment",
+    "label": "IT equipment",
+    "kg_co2e_per_cad": 0.0446,
+    "source": "US EPA USEEIO v1.3 supply-chain factors, NAICS 334111 Electronic computers, 0.058 kg/2022 USD / 1.3013 CAD per USD (Bank of Canada 2022 average); not inflation-adjusted",
+    "source_url": "https://pasteur.epa.gov/uploads/10.23719/1531143/SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv",
+    "year": 2022
+  },
+  {
+    "subcategory": "cleaning_services",
+    "label": "Cleaning services",
+    "kg_co2e_per_cad": 0.1645,
+    "source": "US EPA USEEIO v1.3 supply-chain factors, NAICS 561720 Janitorial services, 0.214 kg/2022 USD / 1.3013 CAD per USD (Bank of Canada 2022 average); not inflation-adjusted",
+    "source_url": "https://pasteur.epa.gov/uploads/10.23719/1531143/SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv",
+    "year": 2022
+  },
+  {
+    "subcategory": "professional_services",
+    "label": "Professional services",
+    "kg_co2e_per_cad": 0.0599,
+    "source": "US EPA USEEIO v1.3 supply-chain factors, NAICS 541611 Management consulting, 0.078 kg/2022 USD / 1.3013 CAD per USD (Bank of Canada 2022 average); not inflation-adjusted",
+    "source_url": "https://pasteur.epa.gov/uploads/10.23719/1531143/SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv",
+    "year": 2022
+  },
+  {
+    "subcategory": "construction_materials",
+    "label": "Construction materials",
+    "kg_co2e_per_cad": 0.2436,
+    "source": "US EPA USEEIO v1.3 supply-chain factors, NAICS 327390 Other concrete products, 0.317 kg/2022 USD / 1.3013 CAD per USD (Bank of Canada 2022 average); not inflation-adjusted",
+    "source_url": "https://pasteur.epa.gov/uploads/10.23719/1531143/SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv",
+    "year": 2022
+  },
+  {
+    "subcategory": "furniture",
+    "label": "Furniture",
+    "kg_co2e_per_cad": 0.1844,
+    "source": "US EPA USEEIO v1.3 supply-chain factors, NAICS 337214 Office furniture (except wood), 0.24 kg/2022 USD / 1.3013 CAD per USD (Bank of Canada 2022 average); not inflation-adjusted",
+    "source_url": "https://pasteur.epa.gov/uploads/10.23719/1531143/SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv",
+    "year": 2022
+  },
+  {
+    "subcategory": "packaging",
+    "label": "Packaging",
+    "kg_co2e_per_cad": 0.2797,
+    "source": "US EPA USEEIO v1.3 supply-chain factors, NAICS 322220 Paper bags and coated paper, 0.364 kg/2022 USD / 1.3013 CAD per USD (Bank of Canada 2022 average); not inflation-adjusted",
+    "source_url": "https://pasteur.epa.gov/uploads/10.23719/1531143/SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv",
+    "year": 2022
+  },
+  {
+    "subcategory": "restaurant_supplies",
+    "label": "Restaurant supplies",
+    "kg_co2e_per_cad": 0.2851,
+    "source": "US EPA USEEIO v1.3 supply-chain factors, NAICS 326199 Other plastics products (disposables), 0.371 kg/2022 USD / 1.3013 CAD per USD (Bank of Canada 2022 average); not inflation-adjusted",
+    "source_url": "https://pasteur.epa.gov/uploads/10.23719/1531143/SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv",
+    "year": 2022
+  },
+  {
+    "subcategory": "other",
+    "label": "Other",
+    "kg_co2e_per_cad": 0.1329,
+    "source": "US EPA USEEIO v1.3 supply-chain factors, NAICS median of all 1,016 USEEIO NAICS factors, 0.173 kg/2022 USD / 1.3013 CAD per USD (Bank of Canada 2022 average); not inflation-adjusted",
+    "source_url": "https://pasteur.epa.gov/uploads/10.23719/1531143/SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv",
+    "year": 2022
+  }
+]

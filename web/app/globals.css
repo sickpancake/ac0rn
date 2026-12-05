@@ -11,7 +11,7 @@
   --color-ember: var(--ember);
   --color-moss: var(--moss);
   --color-paper: var(--paper);
-  --font-mono: var(--font-host-grotesk); /* one family everywhere; numbers stay tabular */
+  --font-mono: var(--font-geist-mono); /* only for the small "[01]" index labels, as on the landing */
   --font-heading: var(--font-host-grotesk);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -53,26 +53,27 @@
 
 
 /*
-  Matte black, frosted glass, white. Nothing else.
-  - matte: neutral black with a fine grain, so it reads as a surface rather than a void
-  - glass: white at low opacity over that grain, blurred, with a lit top edge
+  Black, hairlines, white: the landing page's look, carried through the app.
+  - black: the same pure black as the landing, so moving between the two is seamless
+  - hairlines: 10% white rules and "+" marks where they cross (components/app/marks.tsx), instead of heavy boxes
+  - glass: white at low opacity, blurred, for panels that float over the map
   - white: ink, and the only "colour" data gets; series differ by opacity and dash, not hue
 */
 :root {
   color-scheme: dark;
-  --black: oklch(0.16 0 0);
+  --black: oklch(0 0 0);
   --background: var(--black);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(1 0 0 / 4.5%);
+  --card: oklch(1 0 0 / 3%);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.21 0 0);
+  --popover: oklch(0.14 0 0);
   --popover-foreground: var(--foreground);
   --primary: oklch(0.985 0 0);
   --primary-foreground: var(--black);
   --secondary: oklch(1 0 0 / 8%);
   --secondary-foreground: var(--foreground);
   --muted: oklch(1 0 0 / 7%);
-  --muted-foreground: oklch(1 0 0 / 62%);
+  --muted-foreground: oklch(1 0 0 / 60%);
   --accent: oklch(1 0 0 / 8%);
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.985 0 0);
@@ -111,16 +112,15 @@
     font-feature-settings: "ss01";
   }
   h1, h2, h3 {
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
     text-wrap: balance;
   }
   .tabular, .font-mono { font-variant-numeric: tabular-nums; }
 }
 
-/* The matte finish: flat black plus a 3% grain. Glass panels sit on it. */
+/* The page surface. It used to carry a grain; the landing is flat black, so now the app is too. */
 @utility matte {
   background-color: var(--black);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Frosted glass: for floating panels over the map and the grain. */
@@ -136,7 +136,7 @@
 .maplibregl-ctrl-attrib.maplibregl-compact,
 .maplibregl-ctrl-attrib {
   @apply glass text-foreground;
-  background-color: oklch(0.2 0 0 / 70%) !important;
+  background-color: oklch(0.08 0 0 / 75%) !important;
 }
 .maplibregl-ctrl-group button + button { border-top-color: var(--border) !important; }
 .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
@@ -175,7 +175,3 @@ body:has(.page-black) {
   from { clip-path: inset(0 100% 100% 0); }
 }
 
-/* The landing's small metadata labels stay monospace (docs/LANDING_DESIGN_NOTES.md); the app uses one family. */
-.page-black .font-mono {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-}

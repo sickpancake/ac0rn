@@ -55,6 +55,26 @@ export function whatIf(p: Projection, actions: Action[], selected: Iterable<stri
   };
 }
 
+// ---------- which year to open on, and readable chart axes ----------
+/**
+ * The year a dashboard should open on: the one with the most bills, newest first on a tie. Opening on the newest year
+ * hid a full year of data behind a single bill dated this year.
+ */
+export function bestYear(periodStarts: string[], fallback: number): number {
+  const count = new Map<number, number>();
+  for (const d of periodStarts) {
+    const y = Number(d.slice(0, 4));
+    if (Number.isFinite(y)) count.set(y, (count.get(y) ?? 0) + 1);
+  }
+  return [...count].sort((a, z) => z[1] - a[1] || z[0] - a[0])[0]?.[0] ?? fallback;
+}
+
+/** Axis labels with enough decimals to tell the ticks apart: 0.01, 0.02 for small values, 500, 1,000 for big ones. */
+export function axisDigits(max: number): number {
+  if (!(max > 0)) return 0;
+  return max >= 20 ? 0 : max >= 2 ? 1 : max >= 0.2 ? 2 : 3;
+}
+
 // ---------- plain comparisons ----------
 /** One passenger car for a year: 2,000 L of gasoline at 2.3 kg CO2 a litre. */
 export const CAR_T_PER_YEAR = 4.6;

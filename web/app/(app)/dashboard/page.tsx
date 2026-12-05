@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { ArrowUpRight, Building2, Factory, PiggyBank, Scissors } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { ArrowUpRight } from "lucide-react";
 import { CategoryBars, ScopeSplit } from "@/components/app/charts";
 import { ErrorState } from "@/components/app/error-state";
+import { PageTitle, SectionLabel, StatCell, StatRow } from "@/components/app/marks";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +19,7 @@ import { clerkEnabled } from "@/lib/api";
 import { CATEGORIES, MODE_LABEL, fmt, fmtCad, fmtT } from "@/lib/categories";
 import type { Category, Footprint, Scope } from "@/lib/contracts";
 import { nextStep } from "@/lib/funnel";
+import { axisDigits, bestYear } from "@/lib/insights";
 import { type Entry, PortfolioMap, useBuildings, usePortfolio } from "./portfolio";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -37,13 +39,11 @@ export default function Overview() {
   return <Loaded rows={base.data.rows} years={base.data.years} />;
 }
 
-function Page({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
+function Page({ children, actions, sub }: { children: React.ReactNode; actions?: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <main className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-8 sm:px-8 lg:py-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="mt-1 text-2xl font-medium sm:text-3xl">{clerkEnabled ? <Greeting /> : "Welcome back"}</h1>
-        </div>
+        <PageTitle sub={sub}>{clerkEnabled ? <Greeting /> : "Welcome back."}</PageTitle>
         {actions}
       </header>
       {children}
@@ -53,13 +53,13 @@ function Page({ children, actions }: { children: React.ReactNode; actions?: Reac
 
 function Greeting() {
   const { user } = useUser();
-  return <>Welcome back{user?.firstName ? `, ${user.firstName}` : ""}</>;
+  return <>Welcome back{user?.firstName ? `, ${user.firstName}` : ""}.</>;
 }
 
 function Loading() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32" />)}</div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40" />)}</div>
       <Skeleton className="h-80" />
       <div className="grid gap-6 lg:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
     </div>
@@ -88,12 +88,15 @@ function combine(entries: Entry[], year: number): Footprint {
   };
 }
 
+const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
+
 function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[]; years: number[] }) {
-  const [year, setYear] = useState(years[0] ?? new Date().getFullYear() - 1);
+  // Open on the year with the most bills. Opening on the newest year hid a full year of data behind one recent bill.
+  const [year, setYear] = useState(() => bestYear(rows.flatMap((r) => r.acts.map((a) => a.period_start)), new Date().getFullYear() - 1));
   const p = usePortfolio(rows, year);
 
   const picker = years.length > 1 && (
-    <label className="flex items-center gap-2 text-sm text-muted-foreground">
+    <label className="flex items-center gap-3 font-mono text-[11px] text-white/40">
       Year
       <NativeSelect size="sm" value={year} onChange={(e) => setYear(Number(e.target.value))}>
         {years.map((y) => <NativeSelectOption key={y} value={y}>{y}</NativeSelectOption>)}
@@ -112,44 +115,49 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
   const cut = actions.filter((a) => a.payback_years != null && a.payback_years <= 10).reduce((s, a) => s + a.reduction_t_per_year, 0);
   const tracked = entries.filter((e) => e.fp).length;
   const area = entries.reduce((s, e) => s + e.b.floor_area_m2, 0);
+  // The totals are full-year estimates wherever a building has only part of a year of hydro or gas bills.
+  const estimated = entries.some((e) => e.fp?.estimate);
+  const entered = entries.reduce((s, e) => s + (e.fp ? e.fp.estimate?.entered_t ?? e.fp.total_t : 0), 0);
+  const months = all.by_month.filter((m) => m.t > 0).length; // the API lists all twelve months, empty ones as 0
+  const otherYears = years.filter((y) => y !== year);
 
   const stats = [
-    { label: `Emitted in ${year}`, value: fmtT(all.total_t), unit: "t CO₂e", hint: `${fmt(all.by_month.length)} months of data`, icon: Factory },
-    { label: "Buildings", value: fmt(entries.length), unit: "", hint: `${tracked} with ${year} data, ${fmt(area)} m² in total`, icon: Building2 },
-    { label: "Could save", value: fmtCad(savings), unit: "/ yr", hint: `${saving.length} actions that pay for themselves`, icon: PiggyBank },
-    { label: "Could cut", value: fmtT(cut), unit: "t / yr", hint: all.total_t ? `${fmt((cut / all.total_t) * 100)}% with paybacks under 10 years` : "Add bills to rank actions", icon: Scissors },
+    {
+      label: estimated ? `Estimated for all of ${year}` : `Emitted in ${year}`,
+      value: fmtT(all.total_t),
+      unit: "t CO₂e",
+      note: estimated ? `${fmtT(entered)} t entered so far, from ${plural(months, "month")} of bills` : `${plural(months, "month")} of data`,
+    },
+    { label: "Buildings", value: fmt(entries.length), unit: "", note: `${tracked} with ${year} data, ${fmt(area)} m² in total` },
+    { label: "Could save a year", value: fmtCad(savings), unit: "", note: `${plural(saving.length, "action")} that ${saving.length === 1 ? "pays for itself" : "pay for themselves"}` },
+    { label: "Could cut a year", value: fmtT(cut), unit: "t", note: all.total_t ? `${fmt((cut / all.total_t) * 100)}% with paybacks under 10 years` : "Add bills to rank actions" },
   ];
 
   return (
-    <Page actions={picker}>
+    <Page actions={picker} sub={`Your ${entries.length === 1 ? "building" : `${fmt(entries.length)} buildings`} in ${year}.`}>
       <FunnelPrompt rows={rows} />
-      <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((s) => (
-          <Card key={s.label} size="sm">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="font-sans text-xs font-medium text-muted-foreground">{s.label}</CardTitle>
-              <s.icon aria-hidden className="size-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <p className="tabular text-3xl font-semibold tracking-tight">
-                {s.value} {s.unit && <span className="text-sm font-normal text-muted-foreground">{s.unit}</span>}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">{s.hint}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </section>
+      <StatRow aria-label="Summary" className="sm:grid-cols-2 sm:[&>*:nth-child(2)]:border-t-0 sm:[&>*:nth-child(even)]:border-l xl:grid-cols-4 xl:[&>*]:border-t-0 xl:[&>*+*]:border-l">
+        {stats.map((s, i) => <StatCell key={s.label} n={i + 1} label={s.label} value={s.value} unit={s.unit} note={s.note} />)}
+      </StatRow>
+      {(estimated || otherYears.length > 0) && (
+        <p className="-mt-4 text-sm text-white/45">
+          {estimated && "Where a building has only part of a year of hydro or gas bills, its total is scaled to twelve months; each building's page shows how. "}
+          {otherYears.length > 0 && `You also have data for ${otherYears.join(", ")}: switch with the Year menu.`}
+        </p>
+      )}
 
+      <SectionLabel n={1}>Month by month</SectionLabel>
       <Card>
         <CardHeader>
           <CardTitle>Emissions by month</CardTitle>
-          <CardDescription>Tonnes CO₂e in {year}, stacked by building</CardDescription>
+          <CardDescription>Tonnes CO₂e from the bills entered for {year}, stacked by building</CardDescription>
         </CardHeader>
         <CardContent>
-          {all.by_month.length ? <MonthlyStack entries={entries} year={year} /> : <p className="text-sm text-muted-foreground">No bills entered for {year} yet.</p>}
+          {months ? <MonthlyStack entries={entries} year={year} /> : <p className="text-sm text-muted-foreground">No bills entered for {year} yet.</p>}
         </CardContent>
       </Card>
 
+      <SectionLabel n={2}>Where to cut</SectionLabel>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -205,11 +213,12 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
         </Card>
       </div>
 
+      <SectionLabel n={3}>On the map</SectionLabel>
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="overflow-hidden p-0 lg:col-span-2">
           <div className="relative h-80 lg:h-full lg:min-h-96">
             <PortfolioMap entries={entries} className="absolute inset-0 size-full" />
-            <Link href="/dashboard/map" className="glass absolute top-3 left-12 inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Link href="/dashboard/map" className="glass absolute top-3 left-12 inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               Open full map <ArrowUpRight className="size-3.5" aria-hidden />
             </Link>
           </div>
@@ -226,6 +235,7 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
         </Card>
       </div>
 
+      <SectionLabel n={4}>Latest bills</SectionLabel>
       <RecentActivity entries={entries} />
     </Page>
   );
@@ -237,7 +247,7 @@ function FunnelPrompt({ rows }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[]
   if (next.kind === "ready") return null;
   const add = next.kind === "add_building";
   return (
-    <Card size="sm" role="region" aria-label="Next step">
+    <Card role="region" aria-label="Next step">
       <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-medium">{add ? "This is sample data" : `Finish setting up ${next.business.name}`}</p>
@@ -258,26 +268,21 @@ function MonthlyStack({ entries, year }: { entries: Entry[]; year: number }) {
     const key = `${year}-${String(m + 1).padStart(2, "0")}`;
     return Object.fromEntries([["label", label], ...shown.map((e, i) => [`b${i}`, e.fp!.by_month.find((x) => x.month === key)?.t ?? 0])]);
   });
+  // Bars, not a smoothed area: a month is a separate reading, and one lone month drew as a misleading hump.
+  const peak = Math.max(0, ...data.map((row) => shown.reduce((sum, _, i) => sum + Number(row[`b${i}`] ?? 0), 0)));
+  const digits = axisDigits(peak);
   return (
     <ChartContainer config={config} className="aspect-auto h-72 w-full" role="img" aria-label={`Monthly emissions in ${year} for ${shown.length} buildings`}>
-      <AreaChart data={data} margin={{ left: -8, right: 4, top: 8 }} accessibilityLayer>
-        <defs>
-          {shown.map((_, i) => (
-            <linearGradient key={i} id={`fill-b${i}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={`var(--color-b${i})`} stopOpacity={0.45} />
-              <stop offset="100%" stopColor={`var(--color-b${i})`} stopOpacity={0.04} />
-            </linearGradient>
-          ))}
-        </defs>
+      <BarChart data={data} margin={{ left: 0, right: 4, top: 8 }} accessibilityLayer>
         <CartesianGrid vertical={false} strokeDasharray="3 3" />
         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
-        <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(v: number) => fmt(v, 1)} />
-        <ChartTooltip content={<ChartTooltipContent formatter={(v, name) => `${config[name as keyof typeof config]?.label}: ${fmtT(Number(v))} t`} />} />
+        <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => fmt(v, digits)} />
+        <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<ChartTooltipContent formatter={(v, name) => `${config[name as keyof typeof config]?.label}: ${Number(v).toLocaleString("en-CA", { maximumSignificantDigits: 3 })} t`} />} />
         <ChartLegend content={<ChartLegendContent />} />
         {shown.map((_, i) => (
-          <Area key={i} dataKey={`b${i}`} type="monotone" stackId="1" stroke={`var(--color-b${i})`} fill={`url(#fill-b${i})`} strokeWidth={2} />
+          <Bar key={i} dataKey={`b${i}`} stackId="1" fill={`var(--color-b${i})`} radius={i === shown.length - 1 ? [4, 4, 0, 0] : 0} maxBarSize={56} />
         ))}
-      </AreaChart>
+      </BarChart>
     </ChartContainer>
   );
 }

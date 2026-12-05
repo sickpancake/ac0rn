@@ -146,13 +146,14 @@ export function MaccChart({ actions }: { actions: Action[] }) {
   );
 }
 
-const projConfig = {
-  baseline: { label: "No action", color: "var(--chart-4)" },
-  actions: { label: "With actions (payback ≤ 10 yrs)", color: "var(--moss)" },
-  target: { label: "Target", color: "var(--ember)" },
-} satisfies ChartConfig;
-export function ProjectionChart({ p }: { p: Projection }) {
-  const data = p.years.map((year, i) => ({ year, baseline: p.baseline_t[i], actions: p.with_actions_t[i], target: p.target_t[i] }));
+/** `withActions` and `actionsLabel` replace the API's own line, for the what-if switches. */
+export function ProjectionChart({ p, withActions = p.with_actions_t, actionsLabel = "With actions (payback ≤ 10 yrs)" }: { p: Projection; withActions?: number[]; actionsLabel?: string }) {
+  const projConfig = {
+    baseline: { label: "No action", color: "var(--chart-4)" },
+    actions: { label: actionsLabel, color: "var(--moss)" },
+    target: { label: "Target", color: "var(--ember)" },
+  } satisfies ChartConfig;
+  const data = p.years.map((year, i) => ({ year, baseline: p.baseline_t[i], actions: withActions[i], target: p.target_t[i] }));
   return (
     <ChartContainer config={projConfig} className="aspect-auto h-72 w-full" role="img" aria-label={`Projection to 2050 against ${p.target_label}`}>
       <LineChart data={data} margin={{ left: -12, right: 8 }}>

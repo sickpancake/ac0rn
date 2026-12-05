@@ -1,0 +1,18 @@
+{
+  "heating_degree_days": {
+    "monthly": [711.1, 625.0, 538.3, 328.8, 154.7, 30.3, 3.8, 7.2, 71.1, 252.4, 422.0, 606.6],
+    "source": "ECCC Canadian Climate Normals 1991-2020, Toronto Pearson (Airport), climate ID 6158731, degree days below 18 C (3,751.3 a year)",
+    "source_url": "https://climate.weather.gc.ca/climate_normals/results_1991_2020_e.html?searchType=stnName_1991&txtStationName_1991=toronto&searchMethod=contains&climate_id=6158731",
+    "year": 2020
+  },
+  "profiles": {
+    "electricity": {
+      "heating_share": 0,
+      "source": "ac0rn assumption: electricity use is spread evenly over the year (unverified; ignores summer cooling)"
+    },
+    "natural_gas": {
+      "heating_share": 0.7,
+      "source": "ac0rn assumption: 70% of gas is space heating and follows heating degree days, 30% is steady (water heating, cooking); the same share the heat pump action uses (unverified)"
+    }
+  }
+}

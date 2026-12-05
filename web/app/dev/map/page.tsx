@@ -14,21 +14,27 @@ export default function MapDemo() {
     return null;
   }
   return (
-    <main className="h-dvh">
-      <CarbonMap selectedId={selected?.id} onSelect={setSelected} overrides={overrides} flyTo={flyTo} />
-      {selected && (
-        <aside className="absolute left-3 top-24 space-y-2 rounded bg-white px-3 py-2 text-sm text-slate-800">
-          <p>Building {selected.id}</p>
-          <button type="button" className="block underline" onClick={() => {
-            setOverrides(overrides?.[selected.id] ? undefined : { [selected.id]: { co2_t: 100 } });
-          }}>
-            {overrides?.[selected.id] ? "Clear reported value" : "Report 100 t CO₂e/yr"}
-          </button>
-          <button type="button" className="block underline" onClick={() => setFlyTo({ lng: selected.lng, lat: selected.lat, zoom: 17 })}>
-            Zoom to building
-          </button>
-        </aside>
-      )}
+    <main className="flex-1 bg-[#0a0a0a] px-4 py-8 text-white sm:px-8">
+      <div className="mx-auto max-w-7xl">
+        <h1 className="mb-4 font-sans text-3xl tracking-tight sm:text-4xl">Oakville carbon map</h1>
+        <div className="h-[clamp(26rem,72dvh,50rem)] overflow-hidden rounded-2xl border border-white/20">
+          <CarbonMap selectedId={selected?.id} onSelect={setSelected} overrides={overrides} flyTo={flyTo} />
+        </div>
+        {selected && (
+          <aside className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <p role="status" className="text-white/75">Building {selected.id}</p>
+            <button type="button" className="min-h-11 underline underline-offset-4" onClick={() => {
+              setOverrides(overrides?.[selected.id] ? undefined : { [selected.id]: { co2_t: 100 } });
+            }}>
+              {overrides?.[selected.id] ? "Clear reported value" : "Report 100 t CO₂e/yr"}
+            </button>
+            <button type="button" className="min-h-11 underline underline-offset-4"
+              onClick={() => setFlyTo({ lng: selected.lng, lat: selected.lat, zoom: 17 })}>
+              Zoom to building
+            </button>
+          </aside>
+        )}
+      </div>
     </main>
   );
 }

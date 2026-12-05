@@ -1,9 +1,8 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { FileSource, PMTiles, TileType } from "pmtiles";
 
-export const BASEMAP = "https://tiles.openfreemap.org/styles/liberty";
 export const BUILDING_ZOOM = 14;
-export const PITCH = 55;
+export const PITCH = 45;
 export const BUILDINGS = "oakville-buildings";
 export const GRID = "oakville-grid";
 export const EXTRUSIONS = "oakville-extrusions";
@@ -11,8 +10,8 @@ export const FOOTPRINTS = "oakville-footprints";
 
 export const BUILDING_SCALE = [0, 10, 30, 100, 300];
 export const GRID_SCALE = [0, 100, 300, 1_000, 3_000];
-export const COLORS = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"];
-const SELECTED = "#ff805b";
+export const COLORS = ["#655f62", "#976c5d", "#bf7956", "#e39467", "#ffc89b"];
+const SELECTED = "#fff4dc";
 const ANNUAL: ExpressionSpecification = ["number", ["get", "co2_t"], 0];
 
 function colorScale(value: ExpressionSpecification, stops: number[]): ExpressionSpecification {
@@ -32,6 +31,37 @@ const basemapAttribution = [
   '<a href="https://openmaptiles.org/">© OpenMapTiles</a>',
   '<a href="https://openfreemap.org/">OpenFreeMap</a>',
 ].join(" | ");
+const BASE = "openmaptiles";
+const baseAreas: LayerSpecification[] = [
+  { id: "land", type: "background", paint: { "background-color": "#101012" } },
+  { id: "parks", type: "fill", source: BASE, "source-layer": "park", paint: { "fill-color": "#1a201d" } },
+  { id: "water", type: "fill", source: BASE, "source-layer": "water", paint: { "fill-color": "#202832" } },
+];
+const roads: LayerSpecification = {
+  id: "roads", type: "line", source: BASE, "source-layer": "transportation",
+  filter: ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "brunnel"], "tunnel"],
+    ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service"], true, false]],
+  layout: { "line-cap": "round", "line-join": "round" },
+  paint: {
+    "line-color": ["match", ["get", "class"], ["motorway", "trunk", "primary"], "#666166", "#464347"],
+    "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 9, 0.5, 15, 2, 19, 10],
+  },
+};
+const name: ExpressionSpecification = ["coalesce", ["get", "name_en"], ["get", "name"]];
+const labels: LayerSpecification[] = [
+  {
+    id: "street-names", type: "symbol", source: BASE, "source-layer": "transportation_name", minzoom: 14,
+    filter: ["match", ["get", "class"], ["primary", "secondary", "tertiary", "minor"], true, false],
+    layout: { "symbol-placement": "line", "text-field": name, "text-font": ["Noto Sans Regular"], "text-size": 11 },
+    paint: { "text-color": "#cec7c5", "text-halo-color": "#101012", "text-halo-width": 1.5 },
+  },
+  {
+    id: "place-names", type: "symbol", source: BASE, "source-layer": "place",
+    filter: ["match", ["get", "class"], ["city", "town", "suburb", "neighbourhood"], true, false],
+    layout: { "text-field": name, "text-font": ["Noto Sans Bold"], "text-size": 13 },
+    paint: { "text-color": "#f4f0ec", "text-halo-color": "#101012", "text-halo-width": 1.5 },
+  },
+];
 const buildingAttribution = '<a href="https://www.oakville.ca/town-hall/open-data/">Buildings © Town of Oakville (Open Government Licence)</a>';
 
 export async function loadArchive(signal: AbortSignal) {
@@ -56,55 +86,41 @@ export async function loadArchive(signal: AbortSignal) {
 }
 
 export function carbonStyle(
-  basemap: StyleSpecification,
   { archive, header, overture }: Awaited<ReturnType<typeof loadArchive>>,
 ): StyleSpecification {
-  const layers = basemap.layers.filter(
-    (layer) => layer.type !== "fill-extrusion" &&
-      (!("source-layer" in layer) || layer["source-layer"] !== "building"),
-  );
-  const labels = layers.findIndex((layer) => layer.type === "symbol");
-  const carbon: LayerSpecification[] = [
-    {
-      id: GRID, type: "fill", source: GRID, "source-layer": "grid",
-      minzoom: 9, maxzoom: BUILDING_ZOOM,
-      paint: { "fill-color": colorScale(ANNUAL, GRID_SCALE), "fill-opacity": 0.76 },
-    },
+  const grid: LayerSpecification = {
+    id: GRID, type: "fill", source: GRID, "source-layer": "grid",
+    minzoom: 9, maxzoom: BUILDING_ZOOM,
+    paint: { "fill-color": colorScale(ANNUAL, GRID_SCALE), "fill-opacity": 0.62, "fill-outline-color": "#101012" },
+  };
+  const buildings: LayerSpecification[] = [
     {
       id: EXTRUSIONS, type: "fill-extrusion", source: BUILDINGS, "source-layer": "buildings",
       minzoom: BUILDING_ZOOM,
       paint: {
         "fill-extrusion-color": buildingColor,
         "fill-extrusion-height": ["number", ["get", "h"], 0],
-        "fill-extrusion-vertical-gradient": false,
       },
     },
     {
       id: FOOTPRINTS, type: "fill", source: BUILDINGS, "source-layer": "buildings",
       minzoom: BUILDING_ZOOM, layout: { visibility: "none" },
-      paint: { "fill-color": buildingColor, "fill-outline-color": "#33284a" },
+      paint: { "fill-color": buildingColor, "fill-outline-color": "#101012" },
     },
   ];
-  layers.splice(labels === -1 ? layers.length : labels, 0, ...carbon);
 
-  const credits = [buildingAttribution, basemapAttribution];
+  const credits = [buildingAttribution];
   if (overture) credits.push('<a href="https://overturemaps.org/">© Overture Maps Foundation</a>');
   const bounds: [number, number, number, number] = [header.minLon, header.minLat, header.maxLon, header.maxLat];
   const tiles = [`pmtiles://${archive.source.getKey()}/{z}/{x}/{y}`];
-  const sources = { ...basemap.sources };
-  if (sources.openmaptiles?.type === "vector") {
-    sources.openmaptiles = { ...sources.openmaptiles, attribution: basemapAttribution };
-  }
-
   return {
-    ...basemap,
-    terrain: undefined,
-    sky: undefined,
+    version: 8,
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: {
-      ...sources,
+      [BASE]: { type: "vector", url: "https://tiles.openfreemap.org/planet", attribution: basemapAttribution },
       [GRID]: { type: "vector", tiles, bounds, minzoom: 9, maxzoom: 13, attribution: credits.join(" | ") },
       [BUILDINGS]: { type: "vector", tiles, bounds, minzoom: 13, maxzoom: 16, promoteId: "id", attribution: credits.join(" | ") },
     },
-    layers,
+    layers: [...baseAreas, grid, roads, ...buildings, ...labels],
   };
 }

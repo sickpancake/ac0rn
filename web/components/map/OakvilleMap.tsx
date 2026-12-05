@@ -240,7 +240,7 @@ export default function OakvilleMap({ selectedId, onSelect, overrides, flyTo, cl
         ))}
       </div>
       {ready > 0 && <aside aria-label="Emissions legend" className={styles.legend}>
-        <p>Per building · t CO₂e/yr</p>
+        <p>Per building · t CO<sub>2</sub>e/yr</p>
         <div className={styles.scale}>
           {BUILDING_SCALE.map((value, i) => (
             <span key={value}>

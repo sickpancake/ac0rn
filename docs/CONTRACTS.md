@@ -181,7 +181,7 @@ type CarbonMapProps = {
 | `emission_factors` | browser (anon, select) + Python | seeded from `api/app/engine/data/factors.json` |
 | `benchmarks` | browser (anon, select) + Python | seeded from `api/app/engine/data/benchmarks.json` |
 
-RLS is on for every table. Only `emission_factors` and `benchmarks` get `grant select ... to anon` plus a select policy. Python connects with `DATABASE_URL` (direct Postgres). With no `DATABASE_URL`, Python uses SQLite at `api/ac0rn.db` (demo mode).
+RLS is on for every table. Only `emission_factors` and `benchmarks` get `grant select ... to anon` plus a select policy. Python connects to Postgres with `DATABASE_URL`. On Vercel, use the Supabase Transaction pooler (port 6543). With no `DATABASE_URL`, local demo mode uses SQLite at `api/ac0rn.db`.
 
 ## Engine functions (`feat/engine` makes, `feat/api` calls)
 

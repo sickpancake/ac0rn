@@ -6,6 +6,7 @@ import { ErrorState } from "@/components/app/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmt, fmtT } from "@/lib/categories";
 import type { SelectedBuilding } from "@/lib/contracts";
+import { bestYear } from "@/lib/insights";
 import { cn } from "@/lib/utils";
 import { PortfolioMap, useBuildings, usePortfolio } from "../portfolio";
 
@@ -13,7 +14,7 @@ export default function MapPage() {
   const base = useBuildings();
   if (base.error) return <div className="p-6"><ErrorState error={base.error} onRetry={base.reload} title="Couldn't load your buildings" /></div>;
   if (!base.data) return <Skeleton className="m-6 h-[70vh]" />;
-  return <Loaded rows={base.data.rows} year={base.data.years[0] ?? new Date().getFullYear() - 1} />;
+  return <Loaded rows={base.data.rows} year={bestYear(base.data.rows.flatMap((r) => r.acts.map((a) => a.period_start)), new Date().getFullYear() - 1)} />;
 }
 
 function Loaded({ rows, year }: { rows: NonNullable<ReturnType<typeof useBuildings>["data"]>["rows"]; year: number }) {

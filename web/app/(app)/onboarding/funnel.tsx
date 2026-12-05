@@ -74,13 +74,13 @@ function TopBar({ step }: { step: StepId }) {
   // Once the building exists, going back to the first two steps would only make a second one.
   const exists = at >= 2;
   return (
-    <header className="shrink-0 border-b bg-sidebar">
-      <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
+    <header className="shrink-0 border-b border-white/10">
+      <div className="flex h-16 items-center gap-3 px-4 sm:px-8">
         <Link href={APP_HOME} className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Logo className="size-6 text-foreground" />
           <span className="text-lg font-semibold tracking-tight">Ac0rn</span>
         </Link>
-        {usingMock && <span className="hidden rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground sm:inline">Demo data</span>}
+        {usingMock && <span className="hidden rounded-full border border-white/20 px-2 py-0.5 font-mono text-[11px] text-white/60 sm:inline">Demo data</span>}
         <nav aria-label="Progress" className="ml-auto hidden md:block">
           <ol className="flex items-center gap-2 text-sm">
             {STEPS.map((s, i) => {
@@ -88,8 +88,8 @@ function TopBar({ step }: { step: StepId }) {
               const on = i === at;
               const body = (
                 <>
-                  <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full text-[0.7rem] tabular", done ? "bg-foreground text-background" : on ? "ring-1 ring-foreground" : "text-muted-foreground ring-1 ring-border")}>
-                    {done ? <Check className="size-3" aria-hidden /> : i + 1}
+                  <span className={cn("flex items-center font-mono text-[11px]", on ? "text-white" : done ? "text-white/60" : "text-white/35")}>
+                    {done ? <Check className="size-3" aria-hidden /> : `[0${i + 1}]`}
                   </span>
                   <span className={cn(on ? "text-foreground" : "text-muted-foreground", !on && "hidden lg:inline")}>
                     {s.label}
@@ -128,10 +128,10 @@ function TopBar({ step }: { step: StepId }) {
 /** The frame steps 2 to 4 share: a heading, the main column, and a narrow side column. */
 function Shell({ title, lead, children, aside }: { title: string; lead: React.ReactNode; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <main className="mx-auto grid w-full max-w-5xl flex-1 content-start gap-6 p-4 sm:p-6 lg:grid-cols-[1fr_20rem] lg:p-8">
+    <main className="mx-auto grid w-full max-w-5xl flex-1 content-start gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[1fr_20rem] lg:py-12">
       <header className="lg:col-span-2">
-        <h1 className="text-2xl font-medium sm:text-3xl">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{lead}</p>
+        <h1 className="text-[clamp(1.9rem,3.6vw,3rem)] leading-[1.05] font-medium tracking-[-0.03em]">{title}</h1>
+        <p className="mt-4 max-w-2xl text-white/60">{lead}</p>
       </header>
       <div className="flex min-w-0 flex-col gap-6">{children}</div>
       {aside && <aside className="flex min-w-0 flex-col gap-6">{aside}</aside>}

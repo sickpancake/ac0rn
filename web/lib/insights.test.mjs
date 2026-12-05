@@ -1,7 +1,7 @@
 // Run with: node --test lib/insights.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { carsPhrase, compareToTown, coveredShare, defaultSelection, topCuts, whatIf } from "./insights.ts";
+import { axisDigits, bestYear, carsPhrase, compareToTown, coveredShare, defaultSelection, topCuts, whatIf } from "./insights.ts";
 
 const action = (id, reduction_t_per_year, payback_years, cost_per_tonne_cad, annual_savings_cad = 100, upfront_cost_cad = 1000) => ({
   id, reduction_t_per_year, payback_years, cost_per_tonne_cad, annual_savings_cad, upfront_cost_cad,
@@ -77,6 +77,22 @@ test("what-if keeps a phased-in shape, and still works when the API's own line i
   assert.deepEqual(whatIf(flat, ACTIONS, ["sealing"]).with_actions_t, [20, 17, 17, 17]);
   const no2030 = { ...flat, years: [2025, 2026, 2040, 2050] };
   assert.equal(whatIf(no2030, ACTIONS, ["sealing"]).t_2030, null);
+});
+
+test("a dashboard opens on the year with the most bills, not just the newest", () => {
+  const year2025 = Array.from({ length: 114 }, (_, i) => `2025-${String((i % 12) + 1).padStart(2, "0")}-01`);
+  assert.equal(bestYear([...year2025, "2026-11-01"], 2020), 2025);
+  assert.equal(bestYear(["2025-01-01", "2026-01-01"], 2020), 2026); // a tie goes to the newest
+  assert.equal(bestYear(["2026-11-01"], 2020), 2026);
+  assert.equal(bestYear([], 2020), 2020);
+});
+
+test("axis labels keep enough decimals to tell small ticks apart", () => {
+  assert.equal(axisDigits(0.04), 3);
+  assert.equal(axisDigits(0.5), 2);
+  assert.equal(axisDigits(8), 1);
+  assert.equal(axisDigits(150), 0);
+  assert.equal(axisDigits(0), 0);
 });
 
 test("tonnes read as cars on the road for a year", () => {

@@ -25,4 +25,4 @@ The camera opens at 45° by default. To show raised buildings, supply a MapLibre
 
 For feature selection, pass `onMount` from a client component. It receives the MapLibre instance and can return a cleanup function for external subscriptions. Keep `options` stable between renders unless you want to rebuild the map with new data or a new starting view.
 
-The standalone `OakvilleMap` adds the Oakville building archive, grayscale emissions legend, and adaptive flat view. Run `npm run dev` from `web/` and open `/dev/map` to try it. The preview is enabled in development or by setting `NEXT_PUBLIC_ACORN_MAP_DEMO=1` at build time. The dashboard, home, and onboarding routes continue to use the application’s `CarbonMap`.
+The `OakvilleMap` component adds the Oakville building archive, grayscale emissions legend, and adaptive flat view. It powers the dashboard, map tab (`/dashboard/map`), onboarding, and building routes; `/dev/map` remains available in development or with `NEXT_PUBLIC_ACORN_MAP_DEMO=1`.

@@ -4,6 +4,45 @@ import { SiteHeader } from "@/components/app/site-header";
 import { clerkEnabled } from "@/lib/api";
 import { APP_HOME, APP_SIGN_IN_URL } from "@/lib/app-url";
 
+const CLERK_APPEARANCE = {
+  options: { privacyPageUrl: "/privacy", termsPageUrl: "/terms" },
+  variables: {
+    colorBackground: "#141414",
+    colorForeground: "#fafafa",
+    colorMutedForeground: "rgba(255, 255, 255, 0.62)",
+    colorPrimary: "#fafafa",
+    colorPrimaryForeground: "#0d0d0d",
+    colorInput: "rgba(255, 255, 255, 0.06)",
+    colorInputForeground: "#fafafa",
+    colorBorder: "rgba(255, 255, 255, 0.12)",
+    colorRing: "rgba(255, 255, 255, 0.55)",
+    colorDanger: "#fafafa",
+    colorNeutral: "#fafafa",
+    fontFamily: "var(--font-host-grotesk), system-ui, sans-serif",
+    borderRadius: "0.75rem",
+  },
+  elements: {
+    cardBox: "shadow-none",
+    card: "bg-white/[0.045] backdrop-blur-xl border border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.09)]",
+    headerTitle: "text-white font-medium tracking-tight",
+    headerSubtitle: "text-white/60",
+    socialButtonsBlockButton: "bg-white/[0.06] border border-white/15 text-white hover:bg-white/[0.12]",
+    socialButtonsBlockButtonText: "text-white",
+    dividerLine: "bg-white/10",
+    dividerText: "text-white/50",
+    formFieldLabel: "text-white/80",
+    formFieldInput: "bg-white/[0.06] border-white/15 text-white placeholder:text-white/40",
+    formButtonPrimary: "bg-white text-black hover:bg-white/85 shadow-none",
+    footer: "bg-transparent border-t border-white/10",
+    footerActionText: "text-white/60",
+    footerActionLink: "text-white hover:text-white/80 underline underline-offset-2",
+    userButtonPopoverCard: "bg-[#141414]/95 backdrop-blur-xl border border-white/10 text-white",
+    userButtonPopoverActionButton: "text-white/80 hover:bg-white/[0.08] hover:text-white",
+    userButtonPopoverActionButtonText: "text-white/80",
+    userButtonPopoverFooter: "hidden",
+  },
+};
+
 export default function ToolsLayout({ children }: { children: React.ReactNode }) {
   const page = (
     <>
@@ -31,8 +70,7 @@ export default function ToolsLayout({ children }: { children: React.ReactNode })
 
   return clerkEnabled ? (
     <ClerkProvider
-      // Shows Privacy and Terms links inside Clerk's sign-in / sign-up modal.
-      appearance={{ options: { privacyPageUrl: "/privacy", termsPageUrl: "/terms" } }}
+      appearance={CLERK_APPEARANCE}
       signInUrl={APP_SIGN_IN_URL}
       signInFallbackRedirectUrl={APP_HOME}
       signUpFallbackRedirectUrl="/onboarding"

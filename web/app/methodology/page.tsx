@@ -38,8 +38,7 @@ const SECTIONS = [
 export default function Methodology() {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6">
-      <p className="text-xs font-medium uppercase tracking-[0.2em] text-ember">Methodology</p>
-      <h1 className="mt-3 text-4xl font-medium text-balance sm:text-5xl">How ac0rn turns bills into tonnes</h1>
+      <h1 className="text-4xl font-medium text-balance sm:text-5xl">How ac0rn turns bills into tonnes</h1>
       <p className="mt-4 text-lg text-muted-foreground">Plain maths, public factors, and a source on every number.</p>
       <div className="mt-12 space-y-10">
         {SECTIONS.map((s) => (

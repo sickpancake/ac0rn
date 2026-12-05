@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { ArrowRight, ArrowUpRight, Building2, Factory, PiggyBank, Scissors } from "lucide-react";
+import { ArrowUpRight, Building2, Factory, PiggyBank, Scissors } from "lucide-react";
 import { CategoryBars, ScopeSplit } from "@/components/app/charts";
 import { ErrorState } from "@/components/app/error-state";
 import { Badge } from "@/components/ui/badge";
@@ -41,7 +41,6 @@ function Page({ children, actions }: { children: React.ReactNode; actions?: Reac
     <main className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">Portfolio overview</p>
           <h1 className="mt-1 text-2xl font-medium sm:text-3xl">{clerkEnabled ? <Greeting /> : "Welcome back"}</h1>
         </div>
         {actions}
@@ -101,7 +100,7 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
     </label>
   );
   const addData = !years.length && (
-    <Link href={`/b/${rows[0].b.id}/data`} className={buttonVariants()}>Add your first bill <ArrowRight aria-hidden /></Link>
+    <Link href={`/b/${rows[0].b.id}/data`} className={buttonVariants()}>Add your first bill</Link>
   );
 
   if (p.error) return <Page actions={picker}><ErrorState error={p.error} onRetry={p.reload} title="Couldn't calculate your footprint" /></Page>;
@@ -118,7 +117,7 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
 
   const stats = [
     { label: `Emitted in ${year}`, value: fmtT(all.total_t), unit: "t CO₂e", hint: `${fmt(all.by_month.length)} months of data`, icon: Factory },
-    { label: "Buildings", value: fmt(entries.length), unit: "", hint: `${tracked} with ${year} data · ${fmt(area)} m²`, icon: Building2 },
+    { label: "Buildings", value: fmt(entries.length), unit: "", hint: `${tracked} with ${year} data, ${fmt(area)} m² in total`, icon: Building2 },
     { label: "Could save", value: fmtCad(savings), unit: "/ yr", hint: `${saving.length} actions that pay for themselves`, icon: PiggyBank },
     { label: "Could cut", value: fmtT(cut), unit: "t / yr", hint: all.total_t ? `${fmt((cut / all.total_t) * 100)}% with paybacks under 10 years` : "Add bills to rank actions", icon: Scissors },
   ];
@@ -129,11 +128,11 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
         {stats.map((s) => (
           <Card key={s.label} size="sm">
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="font-sans text-xs font-medium uppercase tracking-widest text-muted-foreground">{s.label}</CardTitle>
+              <CardTitle className="font-sans text-xs font-medium text-muted-foreground">{s.label}</CardTitle>
               <s.icon aria-hidden className="size-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <p className="font-mono text-3xl font-semibold tracking-tight tabular">
+              <p className="tabular text-3xl font-semibold tracking-tight">
                 {s.value} {s.unit && <span className="text-sm font-normal text-muted-foreground">{s.unit}</span>}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">{s.hint}</p>
@@ -165,14 +164,14 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
                 <Link key={e.b.id} href={`/b/${e.b.id}`} className="group -m-2 flex flex-col gap-2 rounded-lg p-2 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="truncate font-sans text-sm font-medium tracking-normal">{e.b.name}</h3>
-                    <Badge variant="outline" className={e.b.mode === "large_property" ? "border-ember/50 text-ember" : "border-moss/50 text-moss"}>{MODE_LABEL[e.b.mode]}</Badge>
+                    <Badge variant={e.b.mode === "large_property" ? "default" : "outline"}>{MODE_LABEL[e.b.mode]}</Badge>
                   </div>
                   <div className="flex items-center gap-3">
                     <Progress value={share} aria-label={`${e.b.name} share of emissions`} className="flex-1" />
-                    <span className="w-10 shrink-0 text-right font-mono text-xs text-muted-foreground tabular">{fmt(share)}%</span>
+                    <span className="w-10 shrink-0 text-right tabular text-xs text-muted-foreground">{fmt(share)}%</span>
                   </div>
                   <p className="flex justify-between text-xs text-muted-foreground">
-                    <span>{e.fp ? `${fmtT(e.fp.total_t)} t CO₂e` : `No ${year} data yet`}{e.bench ? ` · above ${fmt(e.bench.percentile)}% of peers` : ""}</span>
+                    <span>{e.fp ? `${fmtT(e.fp.total_t)} t CO₂e` : `No ${year} data yet`}{e.bench ? `, more than ${fmt(e.bench.percentile)}% of similar buildings` : ""}</span>
                     <ArrowUpRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
                   </p>
                 </Link>
@@ -191,12 +190,12 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
               <ol className="flex flex-col divide-y">
                 {actions.slice(0, 6).map((a, i) => (
                   <li key={`${a.building.id}/${a.id}`} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                    <span className="mt-0.5 font-mono text-xs text-muted-foreground">{i + 1}</span>
+                    <span className="mt-0.5 tabular text-xs text-muted-foreground">{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm leading-snug font-medium">{a.title}</p>
-                      <p className="text-xs text-muted-foreground">{a.building.name} · Scope {a.scope} · cuts {fmtT(a.reduction_t_per_year)} t/yr</p>
+                      <p className="text-xs text-muted-foreground">{a.building.name}, cuts {fmtT(a.reduction_t_per_year)} t a year</p>
                     </div>
-                    <span className={`shrink-0 font-mono text-xs tabular ${a.cost_per_tonne_cad < 0 ? "text-moss" : "text-ember"}`}>{fmtCad(a.cost_per_tonne_cad)}/t</span>
+                    <span className={`shrink-0 tabular text-xs ${a.cost_per_tonne_cad < 0 ? "text-moss" : "text-ember"}`}>{fmtCad(a.cost_per_tonne_cad)}/t</span>
                   </li>
                 ))}
               </ol>
@@ -211,7 +210,7 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
         <Card className="overflow-hidden p-0 lg:col-span-2">
           <div className="relative h-80 lg:h-full lg:min-h-96">
             <PortfolioMap entries={entries} className="absolute inset-0 size-full" />
-            <Link href="/dashboard/map" className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-md bg-background/90 px-2.5 py-1.5 text-xs font-medium outline-none hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Link href="/dashboard/map" className="glass absolute top-3 left-12 inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               Open full map <ArrowUpRight className="size-3.5" aria-hidden />
             </Link>
           </div>
@@ -287,7 +286,7 @@ function RecentActivity({ entries }: { entries: Entry[] }) {
                   <span className="text-muted-foreground">· {fmt(a.quantity)} {a.unit} at {a.building.name}</span>
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {a.period_start} to {a.period_end} · <span className="font-mono">{fmtT(a.kg_co2e / 1000)}</span> t CO₂e
+                  {fmtT(a.kg_co2e / 1000)} t CO₂e, {a.period_start} to {a.period_end}
                 </p>
               </div>
             </li>

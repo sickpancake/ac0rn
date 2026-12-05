@@ -10,7 +10,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2 rounded-md font-semibold tracking-tight focus-visible:ring-3 focus-visible:ring-ring/50 outline-none">
           <Logo className="size-6 text-primary" />
-          <span className="font-mono text-lg">ac0rn</span>
+          <span className="text-lg font-semibold tracking-tight">ac0rn</span>
         </Link>
         {usingMock && (
           <span className="hidden rounded-full border border-dashed border-accent-foreground/40 px-2 py-0.5 text-xs text-accent-foreground sm:inline" title="NEXT_PUBLIC_API_URL is not set, so data lives in this browser only.">

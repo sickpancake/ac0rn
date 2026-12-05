@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2, MapPin } from "lucide-react";
+import { Loader2, MapPin } from "lucide-react";
 import { Map } from "@/components/app/map";
 import { ErrorState } from "@/components/app/error-state";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +81,7 @@ export default function Onboarding() {
           <MapPin className="size-4 text-ember" aria-hidden />
           {building ? (
             <span>
-              Building <span className="font-mono">{building.id}</span> · {fmt(building.area_m2)} m² footprint × {building.floors}{" "}
+              Building <span className="tabular">{building.id}</span>: {fmt(building.area_m2)} m² footprint × {building.floors}{" "}
               {building.floors === 1 ? "floor" : "floors"}
             </span>
           ) : (
@@ -120,14 +120,14 @@ export default function Onboarding() {
           </div>
 
           <div className="rounded-lg bg-muted p-4" aria-live="polite">
-            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Dashboard mode</p>
+            <p className="text-xs font-medium text-muted-foreground">Dashboard mode</p>
             {!areaOk ? (
               <p className="mt-1 text-sm text-muted-foreground">Enter a floor area to see which view you get.</p>
             ) : mode && "error" in mode ? (
               <p className="mt-1 text-sm text-destructive">Couldn&apos;t check the mode: {mode.error.message}</p>
             ) : detected ? (
               <>
-                <Badge className={detected === "large_property" ? "mt-2 bg-ember text-white" : "mt-2 bg-moss text-white"}>{MODE_LABEL[detected]}</Badge>
+                <Badge className="mt-2" variant={detected === "large_property" ? "default" : "outline"}>{MODE_LABEL[detected]}</Badge>
                 <p className="mt-2 text-sm">{modeReason(detected, areaNum, type)}</p>
               </>
             ) : (
@@ -141,7 +141,7 @@ export default function Onboarding() {
 
           <Button type="submit" size="lg" className="h-11 w-full text-base" disabled={submitting || !areaOk || !name.trim()}>
             {submitting ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            Create and add data <ArrowRight aria-hidden />
+            Create and add data
           </Button>
         </form>
       </section>

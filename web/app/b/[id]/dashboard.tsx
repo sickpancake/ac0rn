@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight, CalendarClock, CheckCircle2, Circle, ExternalLink, PiggyBank, Sprout } from "lucide-react";
+import { CalendarClock, CheckCircle2, Circle, ExternalLink, PiggyBank, Sprout } from "lucide-react";
 import { BenchmarkGauge, CategoryBars, MaccChart, MonthlyChart, ProjectionChart, ScopeSplit } from "@/components/app/charts";
 import { BusinessHeader } from "@/components/app/business-header";
 import { ErrorState } from "@/components/app/error-state";
@@ -56,7 +56,7 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
           <Sprout className="size-8 text-moss" aria-hidden />
           <h2 className="text-2xl font-medium">No data yet</h2>
           <p className="max-w-lg text-muted-foreground">Add one hydro or gas bill and your footprint, peer ranking and action plan appear here.</p>
-          <Link href={`/b/${b.id}/data`} className={buttonVariants()}>Add your first bill <ArrowRight aria-hidden /></Link>
+          <Link href={`/b/${b.id}/data`} className={buttonVariants()}>Add your first bill</Link>
         </Card>
       </Shell>
     );
@@ -94,8 +94,8 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
                     <BenchmarkGauge percentile={bench.value.percentile} />
                     <p className="mt-4 text-sm">
                       You emit more than <strong>{fmt(bench.value.percentile)}%</strong> of {bench.value.peer_count ? `${fmt(bench.value.peer_count)} ` : ""}
-                      {bench.value.property_type.replaceAll("_", " ")} peers. You: <span className="font-mono">{fmt(bench.value.intensity_kg_m2, 1)}</span> kg/m², median{" "}
-                      <span className="font-mono">{fmt(bench.value.peer_median_kg_m2, 1)}</span>.
+                      {bench.value.property_type.replaceAll("_", " ")} peers. You: <span className="tabular">{fmt(bench.value.intensity_kg_m2, 1)}</span> kg/m², median{" "}
+                      <span className="tabular">{fmt(bench.value.peer_median_kg_m2, 1)}</span>.
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">Source: {bench.value.source}</p>
                   </>
@@ -122,7 +122,7 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
             <CardHeader>
               <CardTitle className="text-xl">Your action plan</CardTitle>
               <CardDescription>
-                Ranked by cost per tonne. Green bars save money, orange bars cost money; wider bars cut more carbon.
+                Ranked by cost per tonne. Solid bars save money, faint bars cost money. Wider bars cut more carbon.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -176,8 +176,8 @@ function Loaded({ b, years }: { b: Business; years: number[] }) {
 function Stat({ label, value, unit, sub }: { label: string; value: string; unit?: string; sub?: React.ReactNode }) {
   return (
     <div className="rounded-xl border bg-card p-5">
-      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className="mt-2 font-mono text-4xl font-semibold tracking-tight tabular">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-2 tabular text-4xl font-semibold tracking-tight">
         {value} {unit && <span className="text-base font-normal text-muted-foreground">{unit}</span>}
       </p>
       {sub && <p className="mt-1 text-sm text-muted-foreground">{sub}</p>}
@@ -194,14 +194,14 @@ function SmallLead({ fp, actions }: { fp: Footprint; actions: Action[] | null })
       <Stat label={`Emitted in ${fp.year}`} value={fmtT(fp.total_t)} unit="t CO₂e" sub={fp.intensity_kg_m2 != null ? `${fmt(fp.intensity_kg_m2, 1)} kg/m² from fuel and electricity` : "All scopes"} />
       <Stat label="You could save" value={actions ? fmtCad(saved) : "…"} unit="/ yr" sub={actions ? `and cut ${fmtT(cut)} t with the top 3 actions` : "Ranking actions…"} />
       <div className="rounded-xl border bg-card p-5">
-        <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <PiggyBank className="size-4" aria-hidden /> Cheapest 3 actions
         </p>
         <ol className="mt-3 space-y-2">
           {top3.map((a, i) => (
             <li key={a.id} className="flex items-baseline justify-between gap-3 text-sm">
-              <span><span className="font-mono text-muted-foreground">{i + 1}.</span> {a.title}</span>
-              <span className={`shrink-0 font-mono text-xs ${a.cost_per_tonne_cad < 0 ? "text-moss" : "text-ember"}`}>{fmtCad(a.cost_per_tonne_cad)}/t</span>
+              <span><span className="tabular text-muted-foreground">{i + 1}.</span> {a.title}</span>
+              <span className={`shrink-0 tabular text-xs ${a.cost_per_tonne_cad < 0 ? "text-moss" : "text-ember"}`}>{fmtCad(a.cost_per_tonne_cad)}/t</span>
             </li>
           ))}
           {actions && !top3.length && <li className="text-sm text-muted-foreground">Add more data to unlock actions.</li>}
@@ -236,9 +236,9 @@ function LargeLead({ b, fp, bench }: { b: Business; fp: Footprint; bench?: Promi
         unit="kg CO₂e/m²"
         sub={median != null ? `Peer median ${fmt(median, 1)} kg/m² (scope 1 + 2)` : "Scope 1 + 2 per m² of floor area"}
       />
-      <Stat label={`Total ${fp.year}`} value={fmtT(fp.total_t)} unit="t CO₂e" sub={`${fmt(b.floor_area_m2)} m² · all scopes`} />
-      <div className="rounded-xl border-2 border-ember/50 bg-card p-5">
-        <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-ember">
+      <Stat label={`Total ${fp.year}`} value={fmtT(fp.total_t)} unit="t CO₂e" sub={`${fmt(b.floor_area_m2)} m², all scopes`} />
+      <div className="rounded-xl border bg-card p-5">
+        <p className="flex items-center gap-2 text-xs font-medium text-ember">
           <CalendarClock className="size-4" aria-hidden /> Ontario EWRB report due
         </p>
         <p className="mt-2 text-lg font-medium">
@@ -279,7 +279,7 @@ function ActionTable({ actions }: { actions: Action[] }) {
         <TableBody>
           {actions.map((a, i) => (
             <TableRow key={a.id} className="align-top">
-              <TableCell className="font-mono text-muted-foreground">{i + 1}</TableCell>
+              <TableCell className="tabular text-muted-foreground">{i + 1}</TableCell>
               <TableCell className="min-w-64 whitespace-normal">
                 <p className="font-medium">{a.title} <span className="text-xs font-normal text-muted-foreground">· Scope {a.scope}</span></p>
                 <p className="text-xs text-muted-foreground">{a.description}</p>
@@ -293,11 +293,11 @@ function ActionTable({ actions }: { actions: Action[] }) {
                   </p>
                 )}
               </TableCell>
-              <TableCell className="text-right font-mono tabular">{fmtT(a.reduction_t_per_year)}</TableCell>
-              <TableCell className={`text-right font-mono tabular ${a.cost_per_tonne_cad < 0 ? "text-moss" : "text-ember"}`}>{fmtCad(a.cost_per_tonne_cad)}</TableCell>
-              <TableCell className="text-right font-mono tabular">{fmtCad(a.upfront_cost_cad)}</TableCell>
-              <TableCell className="text-right font-mono tabular">{fmtCad(a.annual_savings_cad)}</TableCell>
-              <TableCell className="text-right font-mono tabular">{a.payback_years != null ? `${fmt(a.payback_years, 1)} yrs` : "—"}</TableCell>
+              <TableCell className="text-right tabular">{fmtT(a.reduction_t_per_year)}</TableCell>
+              <TableCell className={`text-right tabular ${a.cost_per_tonne_cad < 0 ? "text-moss" : "text-ember"}`}>{fmtCad(a.cost_per_tonne_cad)}</TableCell>
+              <TableCell className="text-right tabular">{fmtCad(a.upfront_cost_cad)}</TableCell>
+              <TableCell className="text-right tabular">{fmtCad(a.annual_savings_cad)}</TableCell>
+              <TableCell className="text-right tabular">{a.payback_years != null ? `${fmt(a.payback_years, 1)} yrs` : "—"}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -330,9 +330,9 @@ function FactorsUsed({ fp }: { fp: Footprint }) {
             {rows.map((r, i) => (
               <TableRow key={i}>
                 <TableCell>{CATEGORIES[r.category]?.label ?? r.category}</TableCell>
-                <TableCell className="text-right font-mono tabular">{r.factor.toLocaleString("en-CA", { maximumSignificantDigits: 4 })} <span className="text-xs text-muted-foreground">{r.unit}</span></TableCell>
+                <TableCell className="text-right tabular">{r.factor.toLocaleString("en-CA", { maximumSignificantDigits: 4 })} <span className="text-xs text-muted-foreground">{r.unit}</span></TableCell>
                 <TableCell className="min-w-56 whitespace-normal">{r.source}</TableCell>
-                <TableCell className="text-right font-mono">{r.year}</TableCell>
+                <TableCell className="text-right tabular">{r.year}</TableCell>
               </TableRow>
             ))}
           </TableBody>

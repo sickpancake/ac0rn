@@ -23,8 +23,8 @@ export function ScopeSplit({ fp }: { fp: Footprint }) {
               <span className="size-2.5 rounded-sm" style={{ background: SCOPE_COLOR[s] }} aria-hidden />
               {SCOPE_LABEL[s]}
             </dt>
-            <dd className="mt-1 font-mono text-lg tabular">
-              {fmtT(fp.by_scope[s])} <span className="text-xs text-muted-foreground">t · {fmt((fp.by_scope[s] / total) * 100)}%</span>
+            <dd className="mt-1 tabular text-lg">
+              {fmtT(fp.by_scope[s])} <span className="text-xs text-muted-foreground">t, {fmt((fp.by_scope[s] / total) * 100)}%</span>
             </dd>
           </div>
         ))}
@@ -57,7 +57,7 @@ export function CategoryBars({ fp }: { fp: Footprint }) {
         <li key={c.category}>
           <div className="flex justify-between text-sm">
             <span>{CATEGORIES[c.category]?.label ?? c.category}</span>
-            <span className="font-mono tabular">
+            <span className="tabular">
               {fmtT(c.t)} t <span className="text-xs text-muted-foreground">({fmt((c.t / (fp.total_t || 1)) * 100)}%)</span>
             </span>
           </div>
@@ -77,7 +77,7 @@ export function BenchmarkGauge({ percentile }: { percentile: number }) {
     <div>
       <div
         className="relative h-3 rounded-full"
-        style={{ background: "linear-gradient(90deg, var(--moss), var(--chart-2), var(--ember))" }}
+        style={{ background: "linear-gradient(90deg, oklch(1 0 0 / 10%), oklch(1 0 0 / 75%))" }}
         role="meter"
         aria-valuemin={0}
         aria-valuemax={100}

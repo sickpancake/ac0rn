@@ -19,9 +19,9 @@ export function BusinessHeader({ b, current, children }: { b: Business; current:
       <div>
         <Link href="/dashboard" className="text-sm text-muted-foreground underline-offset-2 hover:underline">← All buildings</Link>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Badge className={b.mode === "large_property" ? "bg-ember text-white" : "bg-moss text-white"}>{MODE_LABEL[b.mode]}</Badge>
+          <Badge variant={b.mode === "large_property" ? "default" : "outline"}>{MODE_LABEL[b.mode]}</Badge>
           <span className="text-sm text-muted-foreground">
-            {BUSINESS_TYPES[b.business_type]} · {fmt(b.floor_area_m2)} m² ({fmt(b.floor_area_m2 * M2_TO_SQFT)} sq ft)
+            {BUSINESS_TYPES[b.business_type]}, {fmt(b.floor_area_m2)} m² ({fmt(b.floor_area_m2 * M2_TO_SQFT)} sq ft)
           </span>
         </div>
         <h1 className="mt-2 text-3xl font-medium sm:text-4xl">{b.name}</h1>

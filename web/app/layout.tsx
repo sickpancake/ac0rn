@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Host_Grotesk } from "next/font/google";
 import Link from "next/link";
 import { SiteHeader } from "@/components/app/site-header";
 import { clerkEnabled } from "@/lib/api";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axes: ["opsz", "SOFT"] });
+const hostGrotesk = Host_Grotesk({ variable: "--font-host-grotesk", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "ac0rn · Oakville business carbon", template: "%s · ac0rn" },
@@ -29,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Factors: Environment and Climate Change Canada. Buildings: Town of Oakville Open Data. Benchmarks: Ontario EWRB (OGL–Ontario).
           </p>
           <p>
-            <Link href="/methodology" className="underline underline-offset-2">How we calculate</Link> · MIT ·{" "}
+            <Link href="/methodology" className="underline underline-offset-2">How we calculate</Link>, MIT licence, {" "}
             <a href="https://github.com/sickpancake/ac0rn" className="underline underline-offset-2">Source</a>
           </p>
         </div>
@@ -37,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </>
   );
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang="en" className={`${hostGrotesk.variable} dark h-full antialiased`}>
       <body className="flex min-h-full flex-col">{clerkEnabled ? <ClerkProvider>{page}</ClerkProvider> : page}</body>
     </html>
   );

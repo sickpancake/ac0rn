@@ -25,10 +25,10 @@ export function DashboardNav() {
     <aside className="flex shrink-0 flex-col border-b bg-sidebar md:w-60 md:border-r md:border-b-0">
       <div className="flex h-14 items-center gap-2 px-4">
         <Link href="/" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          <Logo className="size-6 text-moss" />
-          <span className="font-mono text-lg font-semibold">ac0rn</span>
+          <Logo className="size-6 text-foreground" />
+          <span className="text-lg font-semibold tracking-tight">ac0rn</span>
         </Link>
-        {usingMock && <span className="ml-auto rounded-full border border-dashed px-2 py-0.5 text-[11px] text-muted-foreground">Demo data</span>}
+        {usingMock && <span className="ml-auto rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground">Demo data</span>}
         {clerkEnabled && <div className="ml-auto md:hidden"><UserButton /></div>}
       </div>
       <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-1 md:flex-col md:overflow-visible md:pb-4">
@@ -43,7 +43,7 @@ export function DashboardNav() {
         })}
         {!!data?.length && (
           <div className="hidden md:block">
-            <p className="mt-6 px-3 pb-1 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">Buildings</p>
+            <p className="mt-6 px-3 pb-1 text-xs font-medium text-muted-foreground">Buildings</p>
             {data.map((b) => (
               <Link key={b.id} href={`/b/${b.id}`} className={cn(item, "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground")}>
                 <Building2 className="size-4" aria-hidden />

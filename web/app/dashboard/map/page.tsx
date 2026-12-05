@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import { ErrorState } from "@/components/app/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MODE_LABEL, fmt, fmtT } from "@/lib/categories";
+import { fmt, fmtT } from "@/lib/categories";
 import type { SelectedBuilding } from "@/lib/contracts";
 import { cn } from "@/lib/utils";
 import { PortfolioMap, useBuildings, usePortfolio } from "../portfolio";
@@ -37,11 +37,11 @@ function Loaded({ rows, year }: { rows: NonNullable<ReturnType<typeof useBuildin
         <h1 className="sr-only">Oakville carbon map</h1>
         {picked && (
           <div className="absolute right-3 bottom-10 left-3 rounded-lg border bg-background/95 p-4 text-sm shadow-lg sm:left-auto sm:w-72">
-            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{mine ? mine.b.name : "Selected building"}</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular">{fmtT(picked.co2_t)} <span className="text-sm font-normal text-muted-foreground">t CO₂e / yr</span></p>
+            <p className="text-xs font-medium text-muted-foreground">{mine ? mine.b.name : "Selected building"}</p>
+            <p className="mt-1 tabular text-2xl font-semibold">{fmtT(picked.co2_t)} <span className="text-sm font-normal text-muted-foreground">t CO₂e / yr</span></p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {fmt(picked.area_m2)} m² footprint · {picked.floors} floor{picked.floors === 1 ? "" : "s"} · {picked.use.replaceAll("_", " ")}
-              {mine ? ` · your ${year} number` : " · town estimate"}
+              {fmt(picked.area_m2)} m² footprint, {picked.floors} floor{picked.floors === 1 ? "" : "s"}, {picked.use.replaceAll("_", " ")}.
+              {mine ? ` Your ${year} number.` : " Town estimate."}
             </p>
             {mine && (
               <Link href={`/b/${mine.b.id}`} className="mt-3 inline-flex items-center gap-1 text-xs font-medium underline underline-offset-2">
@@ -69,8 +69,8 @@ function Loaded({ rows, year }: { rows: NonNullable<ReturnType<typeof useBuildin
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{e.b.name}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {MODE_LABEL[e.b.mode]} · {e.fp ? `${fmtT(e.fp.total_t)} t in ${year}` : p.data ? "no data yet" : "…"}
-                    {e.b.lng == null && " · not on the map"}
+                    {e.fp ? `${fmtT(e.fp.total_t)} t in ${year}` : p.data ? "no data yet" : "…"}
+                    {e.b.lng == null && ", not on the map"}
                   </span>
                 </span>
               </button>

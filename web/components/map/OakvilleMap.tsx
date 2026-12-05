@@ -29,7 +29,7 @@ function buildingDetails(map: LibreMap, feature: MapGeoJSONFeature, event: MapMo
     for (const [lng, lat] of polygon[0]) bounds.extend([lng, lat]);
   }
   const { lng, lat } = bounds.isEmpty() ? event.lngLat : bounds.getCenter();
-  const state = map.getFeatureState({ source: BUILDINGS, sourceLayer: "buildings", id: feature.id });
+  const state = map.getFeatureState({ source: feature.source || BUILDINGS, sourceLayer: "buildings", id: feature.id });
   return {
     id: feature.id,
     area_m2: properties.area_m2,
@@ -122,7 +122,7 @@ export default function OakvilleMap({ selectedId, onSelect, overrides, flyTo, cl
     };
     const hovered = (event: MapMouseEvent) => {
       const layer = buildingLayer();
-      if (map.getZoom() < BUILDING_ZOOM || !map.getLayer(layer)) return;
+      if (!map.getLayer(layer)) return;
       const feature = map.queryRenderedFeatures(event.point, { layers: [OUTSIDE_OAKVILLE, layer] })[0];
       if (feature?.layer.id === layer) return feature;
     };
@@ -152,7 +152,7 @@ export default function OakvilleMap({ selectedId, onSelect, overrides, flyTo, cl
           clearHover();
           return;
         }
-        const { co2_t: actual } = map.getFeatureState({ source: BUILDINGS, sourceLayer: "buildings", id: feature.id }) ?? {};
+        const { co2_t: actual } = map.getFeatureState({ source: feature.source || BUILDINGS, sourceLayer: "buildings", id: feature.id }) ?? {};
         const value = actual ?? feature.properties.co2_t;
         const estimate = data?.sample ? "Sample" : "Estimated";
         const text = `${format.format(value)} t CO₂e/yr · ${actual == null ? estimate : "Reported"}`;

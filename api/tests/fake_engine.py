@@ -74,7 +74,7 @@ def parse_csv(content):
     return rows, errors
 
 
-def footprint(activities, year, floor_area_m2):
+def footprint(activities, year, floor_area_m2, full_year=False):
     acts = [a for a in activities if a["period_start"].startswith(str(year))]
     total = sum(a["kg_co2e"] for a in acts) / 1000
     return {
@@ -88,6 +88,7 @@ def footprint(activities, year, floor_area_m2):
         "by_month": [],
         "intensity_kg_m2": total * 1000 / floor_area_m2 if floor_area_m2 else None,
         "factors_used": [],
+        "estimate": None,
     }
 
 
@@ -104,6 +105,7 @@ def rank_actions(fp, business):
             "cost_per_tonne_cad": -100,
             "payback_years": 2.0,
             "incentives": [],
+            "first_step": "",
         }
     ]
 

@@ -19,6 +19,7 @@ from pyproj import Transformer
 HERE = Path(__file__).parent
 RAW, BUILD = HERE / "raw", HERE / "build"
 OUT = HERE.parent / "web" / "public" / "data" / "oakville.pmtiles"
+WIDE_OUT = OUT.with_name("oakville-wide.pmtiles")
 UA = {"User-Agent": "ac0rn-data-pipeline/0.1 (https://github.com/sickpancake/ac0rn)"}
 BBOX = (-79.81, 43.37, -79.62, 43.53)  # Oakville town extent from the ArcGIS layer, rounded out
 ARCGIS = "https://services5.arcgis.com/QJebCdoMf4PF8fJP/arcgis/rest/services/Buildings3D/FeatureServer/0/query"
@@ -188,24 +189,24 @@ def main() -> None:
 
 
 def tiles() -> None:
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     common = ["tippecanoe", "--force", "-q", "--detect-shared-borders"]
     subprocess.run(common + ["-o", str(BUILD / "buildings.pmtiles"), "-l", "buildings", "-Z13", "-z16", "--full-detail=12",
                              "--low-detail=10", "--no-tiny-polygon-reduction", "--no-tile-size-limit", "--no-feature-limit", "-P",
                              str(BUILD / "buildings.geojsonseq")], check=True)
     # Wide views use larger real footprints to keep tile decoding and drawing lightweight.
-    subprocess.run(common + ["-o", str(BUILD / "wide-buildings.pmtiles"), "-l", "buildings", "-Z11", "-z12",
+    subprocess.run(common + ["-o", str(WIDE_OUT), "-l", "buildings", "-Z11", "-z12",
                              "--full-detail=11", "--drop-densest-as-needed", "--maximum-tile-bytes=150000",
                              "--no-tiny-polygon-reduction", "-j", '{"buildings":[">=","area_m2",200]}', "-P",
                              str(BUILD / "buildings.geojsonseq")], check=True)
     subprocess.run(common + ["-o", str(BUILD / "grid.pmtiles"), "-l", "grid", "-Z9", "-z13", "-P",
                              str(BUILD / "grid.geojsonseq")], check=True)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
     attribution = ('Buildings © Town of Oakville (Open Government Licence); © OpenStreetMap contributors; '
                    '© Overture Maps Foundation; © OpenMapTiles')
     subprocess.run(["tile-join", "--force", "-q", "--no-tile-size-limit", "-A", attribution, "-n", "ac0rn Oakville buildings",
-                    "-o", str(OUT), str(BUILD / "buildings.pmtiles"), str(BUILD / "wide-buildings.pmtiles"),
-                    str(BUILD / "grid.pmtiles")], check=True)
-    print(f"{OUT}: {OUT.stat().st_size / 1e6:.1f} MB")
+                    "-o", str(OUT), str(BUILD / "buildings.pmtiles"), str(BUILD / "grid.pmtiles")], check=True)
+    for path in (OUT, WIDE_OUT):
+        print(f"{path}: {path.stat().st_size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":

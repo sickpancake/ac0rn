@@ -23,8 +23,8 @@ export function ScopeSplit({ fp }: { fp: Footprint }) {
               <span className="size-2.5 rounded-sm" style={{ background: SCOPE_COLOR[s] }} aria-hidden />
               {SCOPE_LABEL[s]}
             </dt>
-            <dd className="mt-1 font-mono text-lg tabular">
-              {fmtT(fp.by_scope[s])} <span className="text-xs text-muted-foreground">t · {fmt((fp.by_scope[s] / total) * 100)}%</span>
+            <dd className="mt-1 tabular text-lg">
+              {fmtT(fp.by_scope[s])} <span className="text-xs text-muted-foreground">t, {fmt((fp.by_scope[s] / total) * 100)}%</span>
             </dd>
           </div>
         ))}
@@ -57,7 +57,7 @@ export function CategoryBars({ fp }: { fp: Footprint }) {
         <li key={c.category}>
           <div className="flex justify-between text-sm">
             <span>{CATEGORIES[c.category]?.label ?? c.category}</span>
-            <span className="font-mono tabular">
+            <span className="tabular">
               {fmtT(c.t)} t <span className="text-xs text-muted-foreground">({fmt((c.t / (fp.total_t || 1)) * 100)}%)</span>
             </span>
           </div>
@@ -77,7 +77,7 @@ export function BenchmarkGauge({ percentile }: { percentile: number }) {
     <div>
       <div
         className="relative h-3 rounded-full"
-        style={{ background: "linear-gradient(90deg, var(--moss), var(--chart-2), var(--ember))" }}
+        style={{ background: "linear-gradient(90deg, oklch(1 0 0 / 10%), oklch(1 0 0 / 75%))" }}
         role="meter"
         aria-valuemin={0}
         aria-valuemax={100}
@@ -146,13 +146,14 @@ export function MaccChart({ actions }: { actions: Action[] }) {
   );
 }
 
-const projConfig = {
-  baseline: { label: "No action", color: "var(--chart-4)" },
-  actions: { label: "With actions (payback ≤ 10 yrs)", color: "var(--moss)" },
-  target: { label: "Target", color: "var(--ember)" },
-} satisfies ChartConfig;
-export function ProjectionChart({ p }: { p: Projection }) {
-  const data = p.years.map((year, i) => ({ year, baseline: p.baseline_t[i], actions: p.with_actions_t[i], target: p.target_t[i] }));
+/** `withActions` and `actionsLabel` replace the API's own line, for the what-if switches. */
+export function ProjectionChart({ p, withActions = p.with_actions_t, actionsLabel = "With actions (payback ≤ 10 yrs)" }: { p: Projection; withActions?: number[]; actionsLabel?: string }) {
+  const projConfig = {
+    baseline: { label: "No action", color: "var(--chart-4)" },
+    actions: { label: actionsLabel, color: "var(--moss)" },
+    target: { label: "Target", color: "var(--ember)" },
+  } satisfies ChartConfig;
+  const data = p.years.map((year, i) => ({ year, baseline: p.baseline_t[i], actions: withActions[i], target: p.target_t[i] }));
   return (
     <ChartContainer config={projConfig} className="aspect-auto h-72 w-full" role="img" aria-label={`Projection to 2050 against ${p.target_label}`}>
       <LineChart data={data} margin={{ left: -12, right: 8 }}>

@@ -1,4 +1,4 @@
-"""Check web/public/data/oakville.pmtiles against docs/CONTRACTS.md "Map tiles". Run: uv run python check.py"""
+"""Check both Oakville tile archives against docs/CONTRACTS.md. Run: uv run python check.py"""
 
 import json
 import subprocess
@@ -6,14 +6,15 @@ from collections import defaultdict
 from pathlib import Path
 
 OUT = Path(__file__).parent.parent / "web" / "public" / "data" / "oakville.pmtiles"
+WIDE_OUT = OUT.with_name("oakville-wide.pmtiles")
 EXPECTED = 71_624
 BUILDING_PROPS = {"id", "area_m2", "floors", "h", "h_src", "use", "co2_t", "kg_m2"}
 USES = {"office", "retail", "restaurant", "grocery", "warehouse", "manufacturing", "multifamily_residential", "hotel",
         "property_owner", "other", "unknown"}
 
 
-def decode(*args: str):
-    p = subprocess.run(["tippecanoe-decode", *args, str(OUT)], capture_output=True, text=True, check=True)
+def decode(*args: str, archive: Path = OUT):
+    p = subprocess.run(["tippecanoe-decode", *args, str(archive)], capture_output=True, text=True, check=True)
     return p.stdout
 
 
@@ -29,13 +30,17 @@ def main() -> None:
             zooms[layer].add(t["zoom"])
             biggest[(layer, t["zoom"])] = max(biggest[(layer, t["zoom"])], t["bytes"])
     assert set(zooms) == {"buildings", "grid"}, zooms.keys()
-    assert zooms["buildings"] == set(range(11, 17)), zooms["buildings"]
+    assert zooms["buildings"] == set(range(13, 17)), zooms["buildings"]
     assert zooms["grid"] == {9, 10, 11, 12, 13}, zooms["grid"]
     for layer in ("buildings", "grid"):
         print(f"layer {layer}: zooms {min(zooms[layer])}-{max(zooms[layer])}, biggest tile per zoom (KB):",
               {z: round(b / 1024) for (l, z), b in sorted(biggest.items()) if l == layer})
 
-    for line in decode("-c", "-Z11", "-z12", "-l", "buildings").splitlines():
+    wide_stats = json.loads(decode("--stats", archive=WIDE_OUT))
+    assert {tile["zoom"] for tile in wide_stats} == {11, 12}, wide_stats
+    wide_footprints = decode("-c", "-Z11", "-z12", "-l", "buildings", archive=WIDE_OUT).splitlines()
+    assert wide_footprints
+    for line in wide_footprints:
         footprint = json.loads(line.rstrip(","))
         assert footprint["geometry"]["type"] in {"Polygon", "MultiPolygon"}, footprint
         assert footprint["properties"]["area_m2"] >= 200, footprint

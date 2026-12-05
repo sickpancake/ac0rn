@@ -64,6 +64,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const json = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 const b = (id: string) => `/api/businesses/${encodeURIComponent(id)}`;
 
+// `fullYear` scales part-year hydro and gas bills up to twelve months (docs/CONTRACTS.md, `full_year`).
+const period = (year?: number, fullYear?: boolean) => {
+  const q = new URLSearchParams();
+  if (year) q.set("year", String(year));
+  if (fullYear) q.set("full_year", "true");
+  return q.size ? `?${q}` : "";
+};
+
 const httpApi = {
   health: () => request<{ ok: boolean; demo: boolean }>("/health"),
   detect: (floor_area_m2: number, business_type: BusinessType) =>
@@ -80,10 +88,10 @@ const httpApi = {
     return request<ImportResult>(`${b(id)}/activities/csv`, { method: "POST", body: form });
   },
   activities: (id: string) => request<Activity[]>(`${b(id)}/activities`),
-  footprint: (id: string, year: number) => request<Footprint>(`${b(id)}/footprint?year=${year}`),
-  actions: (id: string, year?: number) => request<Action[]>(`${b(id)}/actions${year ? `?year=${year}` : ""}`),
-  benchmark: (id: string, year?: number) => request<Benchmark>(`${b(id)}/benchmark${year ? `?year=${year}` : ""}`),
-  projection: (id: string, year?: number) => request<Projection>(`${b(id)}/projection${year ? `?year=${year}` : ""}`),
+  footprint: (id: string, year: number, fullYear?: boolean) => request<Footprint>(`${b(id)}/footprint${period(year, fullYear)}`),
+  actions: (id: string, year?: number, fullYear?: boolean) => request<Action[]>(`${b(id)}/actions${period(year, fullYear)}`),
+  benchmark: (id: string, year?: number, fullYear?: boolean) => request<Benchmark>(`${b(id)}/benchmark${period(year, fullYear)}`),
+  projection: (id: string, year?: number, fullYear?: boolean) => request<Projection>(`${b(id)}/projection${period(year, fullYear)}`),
 };
 
 export type Api = typeof httpApi;

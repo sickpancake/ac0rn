@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { CarbonMapProps, SelectedBuilding } from "@/lib/contracts";
 
-const CarbonMap = dynamic(() => import("@/components/map/CarbonMap"), { ssr: false });
+const OakvilleMap = dynamic(() => import("@/components/map/OakvilleMap"), { ssr: false });
 
 export default function MapDemo() {
   const [selected, setSelected] = useState<SelectedBuilding | null>(null);
@@ -18,7 +18,7 @@ export default function MapDemo() {
       <div className="mx-auto max-w-7xl">
         <h1 className="mb-4 font-sans text-3xl tracking-tight sm:text-4xl">Oakville carbon map</h1>
         <div className="h-[clamp(26rem,72dvh,50rem)] overflow-hidden rounded-2xl border border-white/20">
-          <CarbonMap selectedId={selected?.id} onSelect={setSelected} overrides={overrides} flyTo={flyTo} />
+          <OakvilleMap selectedId={selected?.id} onSelect={setSelected} overrides={overrides} flyTo={flyTo} />
         </div>
         {selected && (
           <aside className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">

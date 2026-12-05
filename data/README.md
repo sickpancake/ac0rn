@@ -1,6 +1,6 @@
 # data/ — Oakville building tiles
 
-Builds `web/public/data/oakville.pmtiles` (about 8 MB): every Town of Oakville building footprint with a height, a use guess and an estimated CO2 figure, plus a 250 m grid for aggregate analysis. The layer and property names follow "Map tiles" in `docs/CONTRACTS.md`.
+Builds `web/public/data/oakville.pmtiles` (about 7.4 MB): every Town of Oakville building footprint with a height, a use guess and an estimated CO2 figure, plus a 250 m grid for the application’s wider views. The standalone map uses a separate `oakville-wide.pmtiles` archive for simplified footprints. The layer and property names follow "Map tiles" in `docs/CONTRACTS.md`.
 
 ## Re-run
 
@@ -28,7 +28,7 @@ To pull fresh source data, delete the matching file or folder in `data/raw/`.
 3. **Use** (`use`): guessed from OSM `building`, `amenity`, `shop` and `tourism` tags, then the Overture class and subtype, mapped to the contract business types. Houses, and anything without tags (about 90% of buildings), are `unknown`.
 4. **CO2**: `co2_t = area_m2 × floors × kg_m2 / 1000`, where `kg_m2` comes from `intensity_by_use.json`.
 5. **Grid**: 250 m cells in UTM 17N (EPSG:32617). Each cell has `co2_t` (sum) and `n` (building count), assigned by each building's centroid.
-6. **Tiles**: tippecanoe writes `buildings` at z13–16 (detail 10 below z16 and 12 at z16; no feature or tile-size dropping) and `grid` at z9–13. It adds simplified footprints for buildings ≥200 m² at z11–12 so the wider view stays lightweight, then tile-join merges the layers.
+6. **Tiles**: tippecanoe writes `buildings` at z13–16 (detail 10 below z16 and 12 at z16; no feature or tile-size dropping) and `grid` at z9–13. Tile-join merges those layers into the application archive. A separate pass writes simplified footprints of buildings ≥200 m² at z11–12 to the standalone archive.
 
 ## Intensity table (`intensity_by_use.json`)
 

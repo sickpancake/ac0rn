@@ -27,12 +27,12 @@ export function FactorsTable() {
           <TableBody>
             {data.rows.map((r, i) => {
               const spend = "kg_co2e_per_cad" in r;
-              const label = spend ? `Spend · ${r.label}` : `${CATEGORIES[r.category]?.label ?? r.category}${r.subcategory ? ` · ${r.subcategory}` : ""}`;
+              const label = spend ? `Spend: ${r.label}` : `${CATEGORIES[r.category]?.label ?? r.category}${r.subcategory ? ` (${r.subcategory})` : ""}`;
               return (
                 <TableRow key={i}>
-                  <TableCell className="font-mono">{spend ? 3 : r.scope}</TableCell>
+                  <TableCell className="tabular">{spend ? 3 : r.scope}</TableCell>
                   <TableCell>{label}</TableCell>
-                  <TableCell className="text-right font-mono tabular">
+                  <TableCell className="text-right tabular">
                     {Number(spend ? r.kg_co2e_per_cad : r.kg_co2e_per_unit).toLocaleString("en-CA", { maximumSignificantDigits: 4 })}
                     <span className="text-xs text-muted-foreground"> /{spend ? "CAD" : r.unit}</span>
                   </TableCell>

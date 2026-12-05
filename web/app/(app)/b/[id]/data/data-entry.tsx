@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight, CheckCircle2, Download, Loader2, Upload } from "lucide-react";
+import { CheckCircle2, Download, Loader2, Upload } from "lucide-react";
 import { BusinessHeader } from "@/components/app/business-header";
 import { ErrorState } from "@/components/app/error-state";
 import { PageSkeleton } from "@/components/app/page-skeleton";
@@ -59,7 +59,7 @@ export function DataEntry() {
 }
 
 const SCOPE_GROUPS = [1, 2, 3].map((s) => ({ scope: s, keys: CATEGORY_KEYS.filter((k) => CATEGORIES[k].scope === s) }));
-const SCOPE_GROUP_LABEL = ["", "Scope 1 · fuel on site", "Scope 2 · electricity", "Scope 3 · supply chain and other"];
+const SCOPE_GROUP_LABEL = ["", "Scope 1: fuel burned on site", "Scope 2: electricity", "Scope 3: supply chain and other"];
 
 function monthBounds() {
   const d = new Date();
@@ -139,7 +139,7 @@ function ActivityForm({ b, onSaved }: { b: Business; onSaved: () => void }) {
             <Label htmlFor="qty">Quantity</Label>
             <div className="flex items-center gap-2">
               <Input id="qty" type="number" inputMode="decimal" min={0} step="any" required value={quantity} onChange={(e) => setQuantity(e.target.value)} aria-describedby="unit" />
-              <Badge variant="outline" id="unit" className="h-8 shrink-0 font-mono">{meta.unit}</Badge>
+              <Badge variant="outline" id="unit" className="h-8 shrink-0 tabular">{meta.unit}</Badge>
             </div>
           </div>
           <div className="space-y-2">
@@ -194,7 +194,7 @@ function CsvUpload({ b, onSaved }: { b: Business; onSaved: () => void }) {
           <a href="/ac0rn-template.csv" download className={buttonVariants({ variant: "outline" })}>
             <Download aria-hidden /> Download template
           </a>
-          <p className="font-mono text-xs text-muted-foreground">period_start, period_end, category, quantity, unit, subcategory, notes</p>
+          <p className="tabular text-xs text-muted-foreground">period_start, period_end, category, quantity, unit, subcategory, notes</p>
         </div>
         <form onSubmit={upload} className="flex flex-wrap items-end gap-3">
           <div className="space-y-2">
@@ -223,7 +223,7 @@ function CsvUpload({ b, onSaved }: { b: Business; onSaved: () => void }) {
                 <TableBody>
                   {result.errors.map((er) => (
                     <TableRow key={er.row + er.message}>
-                      <TableCell className="font-mono">{er.row}</TableCell>
+                      <TableCell className="tabular">{er.row}</TableCell>
                       <TableCell className="whitespace-normal text-destructive">{er.message}</TableCell>
                     </TableRow>
                   ))}
@@ -245,7 +245,7 @@ function ActivityList({ b, acts }: { b: Business; acts: Activity[] }) {
       <CardHeader>
         <CardTitle>Entered so far</CardTitle>
         <CardDescription>
-          {acts.length} rows · {fmt(acts.reduce((s, a) => s + a.kg_co2e, 0) / 1000, 1)} t CO₂e
+          {acts.length} rows, {fmt(acts.reduce((s, a) => s + a.kg_co2e, 0) / 1000, 1)} t CO₂e
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -263,13 +263,13 @@ function ActivityList({ b, acts }: { b: Business; acts: Activity[] }) {
             <TableBody>
               {sorted.map((a) => (
                 <TableRow key={a.id}>
-                  <TableCell className="font-mono text-xs">{a.period_start} → {a.period_end}</TableCell>
+                  <TableCell className="tabular text-xs">{a.period_start} to {a.period_end}</TableCell>
                   <TableCell>
                     {CATEGORIES[a.category]?.label ?? a.category}
-                    {a.subcategory && <span className="text-xs text-muted-foreground"> · {a.subcategory}</span>}
+                    {a.subcategory && <span className="text-xs text-muted-foreground"> ({a.subcategory})</span>}
                   </TableCell>
-                  <TableCell className="text-right font-mono tabular">{fmt(a.quantity)} {a.unit}</TableCell>
-                  <TableCell className="text-right font-mono tabular">{fmt(a.kg_co2e)}</TableCell>
+                  <TableCell className="text-right tabular">{fmt(a.quantity)} {a.unit}</TableCell>
+                  <TableCell className="text-right tabular">{fmt(a.kg_co2e)}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">{a.source}</TableCell>
                 </TableRow>
               ))}
@@ -277,7 +277,7 @@ function ActivityList({ b, acts }: { b: Business; acts: Activity[] }) {
           </Table>
         </div>
         <Link href={`/b/${b.id}`} className={buttonVariants()}>
-          See your dashboard <ArrowRight aria-hidden />
+          See your dashboard
         </Link>
       </CardContent>
     </Card>

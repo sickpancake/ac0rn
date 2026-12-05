@@ -178,10 +178,13 @@ def seed_demo(s: Session, user: str) -> None:
     s.commit()
 
 
-def engine_inputs(s: Session, b: db.Business, year: int) -> tuple[dict, dict]:
+def engine_inputs(
+    s: Session, b: db.Business, year: int, full_year: bool = False
+) -> tuple[dict, dict]:
+    """Footprint and business for the engine. `full_year` scales part-year hydro and gas bills up to twelve months."""
     acts = s.scalars(select(db.Activity).where(db.Activity.business_id == b.id)).all()
     return engine.footprint(
-        [activity_out(a) for a in acts], year, b.floor_area_m2
+        [activity_out(a) for a in acts], year, b.floor_area_m2, full_year=full_year
     ), business_out(b)
 
 
@@ -291,21 +294,33 @@ def list_activities(business_id: uuid.UUID, s: DB, user: User):
 
 
 @app.get("/api/businesses/{business_id}/footprint")
-def get_footprint(business_id: uuid.UUID, s: DB, user: User, year: int = 2025):
-    return engine_inputs(s, owned(s, user, business_id), year)[0]
+def get_footprint(
+    business_id: uuid.UUID, s: DB, user: User, year: int = 2025, full_year: bool = False
+):
+    return engine_inputs(s, owned(s, user, business_id), year, full_year)[0]
 
 
 @app.get("/api/businesses/{business_id}/actions")
-def get_actions(business_id: uuid.UUID, s: DB, user: User, year: int = 2025):
-    return engine.rank_actions(*engine_inputs(s, owned(s, user, business_id), year))
+def get_actions(
+    business_id: uuid.UUID, s: DB, user: User, year: int = 2025, full_year: bool = False
+):
+    return engine.rank_actions(
+        *engine_inputs(s, owned(s, user, business_id), year, full_year)
+    )
 
 
 @app.get("/api/businesses/{business_id}/benchmark")
-def get_benchmark(business_id: uuid.UUID, s: DB, user: User, year: int = 2025):
-    return engine.benchmark(*engine_inputs(s, owned(s, user, business_id), year))
+def get_benchmark(
+    business_id: uuid.UUID, s: DB, user: User, year: int = 2025, full_year: bool = False
+):
+    return engine.benchmark(
+        *engine_inputs(s, owned(s, user, business_id), year, full_year)
+    )
 
 
 @app.get("/api/businesses/{business_id}/projection")
-def get_projection(business_id: uuid.UUID, s: DB, user: User, year: int = 2025):
-    fp, b = engine_inputs(s, owned(s, user, business_id), year)
+def get_projection(
+    business_id: uuid.UUID, s: DB, user: User, year: int = 2025, full_year: bool = False
+):
+    fp, b = engine_inputs(s, owned(s, user, business_id), year, full_year)
     return engine.projection(fp, engine.rank_actions(fp, b))

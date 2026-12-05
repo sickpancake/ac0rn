@@ -2,7 +2,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { APP_SIGN_IN_URL, APP_URL } from "@/lib/app-url";
 
-const isPrivate = createRouteMatcher(["/onboarding(.*)", "/b(.*)"]);
+const isPrivate = createRouteMatcher(["/dashboard(.*)", "/onboarding(.*)", "/b(.*)"]);
 const appHost = APP_URL ? new URL(APP_URL).host : null;
 // Pages served on the landing host; everything else moves to the app host.
 const LANDING_PATHS = new Set(["/", "/terms", "/privacy"]);
@@ -17,6 +17,8 @@ function appHome(req: NextRequest) {
 
 const authenticate = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
   ? clerkMiddleware(async (auth, req) => {
+      // Funnel: signed-in visitors skip the landing (or the app host's home) and land on their dashboard.
+      if (req.nextUrl.pathname === "/" && (await auth()).userId) return NextResponse.redirect(new URL("/dashboard", req.url));
       if (isPrivate(req)) await auth.protect();
       return appHome(req);
     }, { signInUrl: APP_SIGN_IN_URL })

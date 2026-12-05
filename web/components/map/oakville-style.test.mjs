@@ -3,27 +3,43 @@ import { openAsBlob } from "node:fs";
 import { test } from "node:test";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { FileSource, PMTiles } from "pmtiles";
-import { BUILDINGS, carbonStyle, EXTRUSIONS, FOOTPRINTS, OAKVILLE_BOUNDS, OUTSIDE_OAKVILLE, PITCH, TOWN_ZOOM } from "./map-style.ts";
+import {
+  BUILDINGS, EXTRUSIONS, FOOTPRINTS, OAKVILLE_BOUNDS, OAKVILLE_PROTOCOL, oakvilleStyle,
+  OUTSIDE_OAKVILLE, PITCH, TOWN_ZOOM, WIDE_BUILDINGS, WIDE_FOOTPRINTS,
+} from "./oakville-style.ts";
 
 test("Oakville retains building footprints at town zoom and masks the surrounding map", async () => {
-  const bytes = await openAsBlob(new URL("../../public/data/oakville.pmtiles", import.meta.url));
-  const archive = new PMTiles(new FileSource(new File([bytes], "oakville.pmtiles")));
+  const open = async (name) => {
+    const bytes = await openAsBlob(new URL(`../../public/data/${name}`, import.meta.url));
+    return new PMTiles(new FileSource(new File([bytes], name)));
+  };
+  const [archive, wide] = await Promise.all([open("oakville.pmtiles"), open("oakville-wide.pmtiles")]);
+  const header = await archive.getHeader();
   const metadata = await archive.getMetadata();
-  assert.equal(metadata.vector_layers.find(({ id }) => id === "buildings").minzoom, TOWN_ZOOM);
+  assert.equal(metadata.vector_layers.find(({ id }) => id === "buildings").minzoom, 13);
+  assert.equal((await wide.getHeader()).minZoom, TOWN_ZOOM);
 
-  const style = carbonStyle({ archive, header: await archive.getHeader(), minZoom: TOWN_ZOOM, overture: true });
+  const style = oakvilleStyle({ archive, header, wide, overture: true });
   assert.deepEqual(validateStyleMin(style), []);
   assert.equal(PITCH, 45);
-  assert.equal(style.sources[BUILDINGS].minzoom, TOWN_ZOOM);
+  assert.equal(style.sources[BUILDINGS].minzoom, 13);
+  assert.match(style.sources[BUILDINGS].tiles[0], new RegExp(`^${OAKVILLE_PROTOCOL}://`));
+  assert.equal(style.sources[WIDE_BUILDINGS].minzoom, TOWN_ZOOM);
   assert.deepEqual(style.sources.openmaptiles.bounds, OAKVILLE_BOUNDS);
 
+  const fallback = oakvilleStyle({ archive, header, wide: null, overture: true });
+  assert.equal(fallback.sources[WIDE_BUILDINGS], undefined);
+
   const layer = (id) => style.layers.find((entry) => entry.id === id);
+  const overview = layer(WIDE_FOOTPRINTS);
   const footprints = layer(FOOTPRINTS);
   const extrusion = layer(EXTRUSIONS);
   const mask = layer(OUTSIDE_OAKVILLE);
   assert.equal(footprints.type, "fill");
-  assert.equal(footprints.minzoom, TOWN_ZOOM);
-  assert(extrusion.minzoom > footprints.minzoom);
+  assert.equal(overview.type, "fill");
+  assert.equal(overview.minzoom, TOWN_ZOOM);
+  assert.equal(overview.maxzoom, footprints.minzoom);
+  assert(extrusion.minzoom >= footprints.minzoom);
   assert.equal(style.layers.some((entry) => entry["source-layer"] === "grid"), false);
   assert(style.layers.indexOf(mask) > style.layers.indexOf(extrusion));
 

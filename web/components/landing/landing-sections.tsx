@@ -285,10 +285,13 @@ export function LandingSections() {
               Source on GitHub
             </a>
             <a href="/terms" className={link}>
-              Terms
+              Terms of Service
             </a>
             <a href="/privacy" className={link}>
-              Privacy
+              Privacy Policy
+            </a>
+            <a href="/privacy#cookies" className={link}>
+              Cookies
             </a>
             <span>MIT licence</span>
           </p>

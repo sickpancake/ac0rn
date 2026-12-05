@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, MapPin } from "lucide-react";
 import { Map } from "@/components/app/map";
@@ -143,6 +144,10 @@ export default function Onboarding() {
             {submitting ? <Loader2 className="animate-spin" aria-hidden /> : null}
             Create and add data <ArrowRight aria-hidden />
           </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            By continuing you agree to our <Link href="/terms" className="underline underline-offset-2">Terms</Link> and{" "}
+            <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link>.
+          </p>
         </form>
       </section>
     </main>

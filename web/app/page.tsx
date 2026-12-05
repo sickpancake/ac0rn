@@ -14,7 +14,7 @@ const meta = "absolute font-mono text-[11px] leading-relaxed text-white/40 tabul
 
 export default function Splash() {
   return (
-    <main className="flex-1 bg-black font-[family-name:var(--font-host-grotesk)] text-white">
+    <main className="page-black flex-1 bg-black font-[family-name:var(--font-host-grotesk)] text-white">
       <ScrollRuler />
       <section className="relative isolate flex min-h-svh flex-col items-center justify-center overflow-hidden px-4 py-28">
         {/* A dithered planet rising from the bottom edge: only a thin, flat cap of a huge sphere shows. */}

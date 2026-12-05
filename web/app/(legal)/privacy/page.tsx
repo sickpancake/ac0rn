@@ -1,106 +1,123 @@
-import { CONTACT, UPDATED } from "../legal";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { InfoTable, LegalPage, Mail, Section } from "@/components/app/legal";
 
-export const metadata = { title: "Privacy policy" };
+export const metadata: Metadata = { title: "Privacy & cookies" };
+
+const C = ({ children }: { children: string }) => <code className="font-mono text-xs break-all">{children}</code>;
 
 export default function Privacy() {
   return (
-    <article>
-      <h1>Privacy policy</h1>
-      <p className="text-white/45">Last updated {UPDATED}</p>
+    <LegalPage
+      kicker="Privacy & cookies"
+      title="What we keep, where, and why"
+      intro={
+        <>
+          <p>
+            Businesses trust ac0rn with their utility bills and purchases. This page says plainly what we collect, where it
+            is stored, and what your browser keeps.
+          </p>
+          <p className="text-base">
+            ac0rn is a student hackathon project, not a company. This page is not legal advice, and we hold no privacy or
+            security certifications.
+          </p>
+        </>
+      }
+    >
+      <Section id="collect" title="What we collect">
+        <InfoTable
+          head={["Data", "Why", "Where it comes from"]}
+          rows={[
+            ["Name, email address, and profile picture (if you sign in with Google or GitHub)", "To log you in", "Clerk, our login provider"],
+            ["Business name, business type, building ID, floor area, map location (longitude and latitude)", "To calculate and compare your emissions", "You, during onboarding"],
+            [
+              "Bills and activities: electricity kWh, natural gas m³, fuel litres, refrigerant kg, waste kg, travel and commuting km, purchase amounts in CAD, dates, and your notes",
+              "To calculate your Scope 1, 2 and 3 emissions",
+              "You, by form or CSV upload",
+            ],
+            ["IP address and browser information in server logs", "To run and secure the service", "Collected automatically by our hosting providers"],
+          ]}
+        />
+        <p>We do not collect payment details, sell data, show ads, or use analytics or tracking tools.</p>
+      </Section>
 
-      <p>
-        This policy explains what Ac0rn collects, why, where it is stored and what you can ask us to do with it. We
-        follow Canada&apos;s Personal Information Protection and Electronic Documents Act (PIPEDA). The short version: we
-        keep only what we need to calculate your footprint, we don&apos;t sell it, and we don&apos;t track you for ads.
-      </p>
+      <Section id="storage" title="Where it's stored">
+        <p>
+          <strong>Your data is stored outside Canada, in the United States.</strong> While it is there, it may be accessible
+          to US courts, law enforcement and national security authorities under US law. Canadian privacy law (PIPEDA)
+          expects us to tell you this.
+        </p>
+        <InfoTable
+          head={["Service", "What it holds", "Location"]}
+          rows={[
+            [<a key="s" href="https://supabase.com/privacy">Supabase</a>, "Our Postgres database: your businesses and activities", "AWS us-west-2 (Oregon, USA)"],
+            [<a key="c" href="https://clerk.com/legal/privacy">Clerk</a>, "Your login account: email, name, and sign-in sessions", "United States (see Clerk's policy for current regions)"],
+            [<a key="r" href="https://railway.com/legal/privacy">Railway</a>, "Runs our website and Python API, and keeps short-lived server logs", "US West"],
+            [
+              <a key="o" href="https://openfreemap.org/privacy/">OpenFreeMap</a>,
+              "Map background images. Your browser asks it for map tiles, so it sees your IP address. It gets no account data.",
+              "See their privacy page",
+            ],
+          ]}
+        />
+      </Section>
 
-      <h2>What we collect</h2>
-      <ul>
-        <li>
-          <strong>Your account.</strong> Your name, email address and login details, held by Clerk, our login provider.
-          If you sign in with Google, Google shares your name, email and profile picture with Clerk. We store only your
-          Clerk user ID next to your data.
-        </li>
-        <li>
-          <strong>Your business.</strong> Its name, type, the building you picked on the map, its floor area and map
-          location.
-        </li>
-        <li>
-          <strong>Your bills and spending.</strong> The billing periods, amounts, units, categories and notes you type in
-          or upload as a CSV file, and the emissions we calculate from them.
-        </li>
-        <li>
-          <strong>Technical logs.</strong> Our hosting providers record basic request data, such as IP address, browser
-          type and time, to run and secure the service.
-        </li>
-      </ul>
-      <p>
-        We don&apos;t collect payment details, and we don&apos;t use advertising or analytics trackers. Please don&apos;t put
-        other people&apos;s personal information in notes or uploads.
-      </p>
+      <Section id="cookies" title="Cookies and browser storage">
+        <p>
+          We only use what is needed to keep you signed in. Clerk adds a short random suffix to some names, for example{" "}
+          <C>__session_XNDznk2j</C>. This list comes from the cookies our sign-in actually set on 5 December 2026.
+        </p>
+        <InfoTable
+          head={["Name", "Set by", "Purpose", "How long it lasts"]}
+          rows={[
+            [<C key="1">__session</C>, "Clerk", "Short-lived sign-in token that proves who you are to our API", "Token expires after about a minute and is renewed; cookie kept up to 1 year"],
+            [<C key="2">__client_uat</C>, "Clerk", "Records when you last signed in or out, so every tab agrees", "10 years, or until you sign out"],
+            [<C key="3">__refresh</C>, "Clerk", "Renews your session token. Hidden from page scripts (HttpOnly).", "1 year, or until you sign out"],
+            [<C key="4">__clerk_db_jwt</C>, "Clerk", "Development and test sites only: links this browser to Clerk's test environment", "1 year"],
+            [<C key="5">ac0rn-mock-v1</C>, "ac0rn (localStorage, not a cookie)", "Only in offline demo mode: keeps example data in your own browser. Never sent to us.", "Until you clear your browser data"],
+          ]}
+        />
+        <p>
+          All of these are strictly necessary. We use no advertising, analytics or tracking cookies, so the cookie notice
+          is only a reminder: there is nothing to accept or decline.
+        </p>
+      </Section>
 
-      <h2>How we use it</h2>
-      <ul>
-        <li>to sign you in and keep your businesses private to your account;</li>
-        <li>to calculate your emissions, compare them with published benchmarks and rank actions;</li>
-        <li>to keep the service working and secure, and to fix problems.</li>
-      </ul>
-      <p>
-        The calculations are rules and arithmetic. We don&apos;t send your data to AI services or use it to train models.
-      </p>
+      <Section id="access" title="Who can see your data">
+        <ul>
+          <li>Only you, signed in to your account, can see your businesses and activities.</li>
+          <li>
+            Our database blocks the public website key from reading business data. We tested this: it returns
+            &ldquo;permission denied&rdquo;.
+          </li>
+          <li>
+            Public reference tables (emission factors, and peer benchmarks from Ontario&rsquo;s open data) contain no
+            personal data.
+          </li>
+          <li>Businesses marked &ldquo;(demo)&rdquo; are made-up examples, not real companies.</li>
+          <li>The hackathon team can reach the database to run and fix the service. We do not share your data with anyone else.</li>
+        </ul>
+      </Section>
 
-      <h2>Who can see it</h2>
-      <p>
-        Only you, through your account, and the people who run Ac0rn when they need to fix a problem or answer a request.
-        Your business and bills are not shown on the public map or to other users. The map shows only the Town of
-        Oakville&apos;s open building data. We share data with the service providers below, only to run Ac0rn, or when the
-        law requires it.
-      </p>
+      <Section id="delete" title="Deleting your data">
+        <p>
+          Email <Mail /> from the address you signed in with and ask us to delete your account and data. For the
+          hackathon, deletion is done by hand, so allow a few days.
+        </p>
+        <p>We keep your data until you ask us to delete it, or until the hackathon project is shut down.</p>
+      </Section>
 
-      <h2>Where it is stored</h2>
-      <p>Ac0rn runs on these providers. Your data may be stored and processed outside Canada, mostly in the United States, where it may be subject to local law:</p>
-      <ul>
-        <li>Clerk: accounts and sign-in (United States).</li>
-        <li>Supabase: the database holding your businesses and bills (United States, Oregon).</li>
-        <li>Vercel and Railway: hosting for the website and the calculation server (United States).</li>
-      </ul>
+      <Section id="changes" title="Changes">
+        <p>
+          If we change this page, we update the &ldquo;Last updated&rdquo; date at the top.
+        </p>
+      </Section>
 
-      <h2>Cookies and browser storage</h2>
-      <p>
-        We use only the cookies needed to keep you signed in, set by Clerk. In demo mode, when no account is involved,
-        sample data is kept in your browser&apos;s local storage and never leaves your device. You can clear it at any
-        time in your browser settings.
-      </p>
-
-      <h2>How long we keep it</h2>
-      <p>
-        We keep your data while your account is open. When you ask us to delete it, we remove your account, businesses
-        and bills, normally within 30 days. Copies in provider backups expire on the provider&apos;s schedule. We may also
-        delete everything when the project ends.
-      </p>
-
-      <h2>Your rights</h2>
-      <p>
-        You can ask to see the personal information we hold about you, correct it, or delete it, and you can withdraw your
-        consent by closing your account. If you are not happy with our answer, you can complain to the{" "}
-        <a href="https://www.priv.gc.ca/">Office of the Privacy Commissioner of Canada</a>.
-      </p>
-
-      <h2>Security</h2>
-      <p>
-        Data travels over HTTPS. The database blocks direct access from browsers; only our calculation server can read your
-        businesses and bills, and only for the signed-in owner. No system is perfectly secure. If a breach puts you at
-        real risk, we will tell you and the Privacy Commissioner as PIPEDA requires.
-      </p>
-
-      <h2>Children</h2>
-      <p>Ac0rn is for businesses. It is not meant for children, and we don&apos;t knowingly collect their information.</p>
-
-      <h2>Changes</h2>
-      <p>If we change this policy, we&apos;ll update the date above, and for big changes we&apos;ll also say so in the app.</p>
-
-      <h2>Contact</h2>
-      <p>{CONTACT}</p>
-    </article>
+      <Section id="contact" title="Contact">
+        <p>
+          Questions, access or deletion requests: <Mail />. See also our <Link href="/terms">Terms of Service</Link>.
+        </p>
+      </Section>
+    </LegalPage>
   );
 }

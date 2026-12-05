@@ -20,8 +20,9 @@ export default function ToolsLayout({ children }: { children: React.ReactNode })
           <p>
             <Link href="/methodology" className="underline underline-offset-2">How we calculate</Link> · MIT ·{" "}
             <a href="https://github.com/sickpancake/ac0rn" className="underline underline-offset-2">Source</a> ·{" "}
-            <Link href="/terms" className="underline underline-offset-2">Terms</Link> ·{" "}
-            <Link href="/privacy" className="underline underline-offset-2">Privacy</Link>
+            <Link href="/terms" className="underline underline-offset-2">Terms of Service</Link> ·{" "}
+            <Link href="/privacy" className="underline underline-offset-2">Privacy Policy</Link> ·{" "}
+            <Link href="/privacy#cookies" className="underline underline-offset-2">Cookies</Link>
           </p>
         </div>
       </footer>
@@ -30,6 +31,8 @@ export default function ToolsLayout({ children }: { children: React.ReactNode })
 
   return clerkEnabled ? (
     <ClerkProvider
+      // Shows Privacy and Terms links inside Clerk's sign-in / sign-up modal.
+      appearance={{ options: { privacyPageUrl: "/privacy", termsPageUrl: "/terms" } }}
       signInUrl={APP_SIGN_IN_URL}
       signInFallbackRedirectUrl={APP_URL || APP_HOME}
       signUpFallbackRedirectUrl={APP_URL || APP_HOME}

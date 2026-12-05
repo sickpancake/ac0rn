@@ -9,7 +9,7 @@ import MapViewport from "./MapViewport";
 import styles from "./map.module.css";
 import {
   ANGLED_FOOTPRINT_OPACITY, BUILDING_SCALE, BUILDING_ZOOM, BUILDINGS, COLORS, EXTRUSIONS, EXTRUSION_MIN_ZOOM,
-  FLAT_FOOTPRINT_OPACITY, FOOTPRINTS, loadArchive, OAKVILLE_BOUNDS, OAKVILLE_PROTOCOL, oakvilleStyle,
+  FLAT_FOOTPRINT_OPACITY, FOOTPRINTS, footprintVisible, loadArchive, OAKVILLE_BOUNDS, OAKVILLE_PROTOCOL, oakvilleStyle,
   OUTSIDE_OAKVILLE, PITCH, WIDE_BUILDINGS, WIDE_FOOTPRINTS,
 } from "./oakville-style";
 import { monitorFrameRate, softwareRenderer } from "./performance";
@@ -29,7 +29,7 @@ function buildingDetails(map: LibreMap, feature: MapGeoJSONFeature, event: MapMo
     for (const [lng, lat] of polygon[0]) bounds.extend([lng, lat]);
   }
   const { lng, lat } = bounds.isEmpty() ? event.lngLat : bounds.getCenter();
-  const state = map.getFeatureState({ source: BUILDINGS, sourceLayer: "buildings", id: feature.id });
+  const state = map.getFeatureState({ source: feature.source || BUILDINGS, sourceLayer: "buildings", id: feature.id });
   return {
     id: feature.id,
     area_m2: properties.area_m2,
@@ -122,9 +122,12 @@ export default function OakvilleMap({ selectedId, onSelect, overrides, flyTo, cl
     };
     const hovered = (event: MapMouseEvent) => {
       const layer = buildingLayer();
-      if (map.getZoom() < BUILDING_ZOOM || !map.getLayer(layer)) return;
-      const feature = map.queryRenderedFeatures(event.point, { layers: [OUTSIDE_OAKVILLE, layer] })[0];
-      if (feature?.layer.id === layer) return feature;
+      if (!map.getLayer(layer)) return;
+      const zoom = map.getZoom();
+      for (const feature of map.queryRenderedFeatures(event.point, { layers: [OUTSIDE_OAKVILLE, layer] })) {
+        if (feature.layer.id === OUTSIDE_OAKVILLE) return;
+        if (layer !== WIDE_FOOTPRINTS || footprintVisible(zoom, Number(feature.properties.area_m2 ?? 0))) return feature;
+      }
     };
     const popup = new Popup({ closeButton: false, closeOnClick: false, className: styles.tooltip, offset: 12 });
     let hoverText = "";
@@ -152,7 +155,7 @@ export default function OakvilleMap({ selectedId, onSelect, overrides, flyTo, cl
           clearHover();
           return;
         }
-        const { co2_t: actual } = map.getFeatureState({ source: BUILDINGS, sourceLayer: "buildings", id: feature.id }) ?? {};
+        const { co2_t: actual } = map.getFeatureState({ source: feature.source || BUILDINGS, sourceLayer: "buildings", id: feature.id }) ?? {};
         const value = actual ?? feature.properties.co2_t;
         const estimate = data?.sample ? "Sample" : "Estimated";
         const text = `${format.format(value)} t CO₂e/yr · ${actual == null ? estimate : "Reported"}`;

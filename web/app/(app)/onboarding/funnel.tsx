@@ -541,6 +541,7 @@ function DoneStep({ id }: { id: string }) {
 
       {onMap && (
         <Card className="overflow-hidden p-0">
+          <p className="border-b border-white/10 px-4 py-2.5 text-sm font-medium text-muted-foreground">Your building, with your number</p>
           <div className="relative h-72">
             <Map
               className="absolute inset-0 size-full"
@@ -548,7 +549,6 @@ function DoneStep({ id }: { id: string }) {
               overrides={{ [b.building_id!]: { co2_t: fp.total_t } }}
               flyTo={{ lng: b.lng!, lat: b.lat!, zoom: 16 }}
             />
-            <p className="glass absolute top-3 left-12 rounded-lg px-3 py-1.5 text-sm font-medium">Your building, with your number</p>
           </div>
         </Card>
       )}

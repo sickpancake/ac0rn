@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowUpRight, MapPin, X } from "lucide-react";
 import { ErrorState } from "@/components/app/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmt, fmtT } from "@/lib/categories";
@@ -37,8 +37,18 @@ function Loaded({ rows, year }: { rows: NonNullable<ReturnType<typeof useBuildin
         />
         <h1 className="sr-only">Oakville carbon map</h1>
         {picked && (
-          <div className="absolute right-3 bottom-10 left-3 rounded-lg border bg-background/95 p-4 text-sm shadow-lg sm:left-auto sm:w-72">
-            <p className="text-xs font-medium text-muted-foreground">{mine ? mine.b.name : "Selected building"}</p>
+          <div className="glass absolute right-3 bottom-10 left-3 z-10 rounded-xl p-4 text-sm shadow-lg sm:left-auto sm:w-72">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs font-medium text-muted-foreground">{mine ? mine.b.name : "Selected building"}</p>
+              <button
+                type="button"
+                aria-label="Close building details"
+                onClick={() => setPicked(null)}
+                className="-m-1 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            </div>
             <p className="mt-1 tabular text-2xl font-semibold">{fmtT(picked.co2_t)} <span className="text-sm font-normal text-muted-foreground">t CO₂e / yr</span></p>
             <p className="mt-1 text-xs text-muted-foreground">
               {fmt(picked.area_m2)} m² footprint, {picked.floors} floor{picked.floors === 1 ? "" : "s"}, {picked.use.replaceAll("_", " ")}.
@@ -52,7 +62,7 @@ function Loaded({ rows, year }: { rows: NonNullable<ReturnType<typeof useBuildin
           </div>
         )}
       </div>
-      <aside aria-label="Your buildings" className="border-t lg:w-80 lg:overflow-y-auto lg:border-t-0 lg:border-l">
+      <aside aria-label="Your buildings" className="border-t bg-sidebar lg:w-80 lg:overflow-y-auto lg:border-t-0 lg:border-l">
         <div className="p-4">
           <h2 className="font-sans text-sm font-medium tracking-normal">Your buildings</h2>
           <p className="text-xs text-muted-foreground">Pick one to fly there. Click any building on the map for its estimate.</p>

@@ -225,7 +225,7 @@ function Loaded({ rows, years }: { rows: { b: Entry["b"]; acts: Entry["acts"] }[
         <Card className="overflow-hidden p-0 lg:col-span-2">
           <div className="relative h-80 lg:h-full lg:min-h-96">
             <PortfolioMap entries={entries} className="absolute inset-0 size-full" />
-            <Link href="/dashboard/map" className="glass absolute top-3 left-12 inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Link href="/dashboard/map" className="glass absolute top-3 left-[4.25rem] inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               Open full map <ArrowUpRight className="size-3.5" aria-hidden />
             </Link>
           </div>

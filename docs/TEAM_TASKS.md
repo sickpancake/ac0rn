@@ -55,17 +55,19 @@ If a deploy fails: open the failed deploy → **View logs** → screenshot the r
 
 ---
 
-## Task 2: Clerk login keys — whoever created the Clerk app
+## Task 2: Clerk login keys — DONE except one copy-paste
 
-**Time:** 10 minutes. **No coding.**
+The Clerk app `ac0rn` exists. These 3 values are public, so they are written here; put them into Railway:
 
-1. dashboard.clerk.com → the ac0rn app → **Configure → API Keys**.
-2. Copy these, and paste them **directly into Railway** (Task 1) or give them to the Railway person in person. Do not put them in chat:
-   - **Publishable key** (`pk_test_...`) → `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` on `web`.
-   - **Secret key** (`sk_test_...`) → `CLERK_SECRET_KEY` on `web` only. Never on GitHub.
-   - **JWKS URL** (shown on the same page, ends in `/.well-known/jwks.json`) → `CLERK_JWKS_URL` on `api`.
-   - **Frontend API URL** (looks like `https://xxxx.clerk.accounts.dev`) → `CLERK_ISSUER` on `api`.
-3. **Done when:** Task 1's step 7 works with a fresh sign-up.
+| Railway service | Variable | Value |
+|---|---|---|
+| `web` | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `pk_test_ZGVlcC1jaXZldC0xNjE4LmNsZXJrLmFjY291bnRzLmRldiQ` |
+| `api` | `CLERK_JWKS_URL` | `https://deep-civet-1618.clerk.accounts.dev/.well-known/jwks.json` |
+| `api` | `CLERK_ISSUER` | `https://deep-civet-1618.clerk.accounts.dev` |
+
+The one secret: the Clerk owner opens dashboard.clerk.com → ac0rn → **Configure → API Keys** → copies the **Secret key** (`sk_test_...`) and pastes it **directly** into Railway `web` → `CLERK_SECRET_KEY`. Never in chat or GitHub.
+
+**Done when:** Task 1's step 7 works with a fresh sign-up.
 
 ---
 
